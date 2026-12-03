@@ -11,7 +11,7 @@ x-mongo-env: &mongo-env
 
 services:
   mongo:
-    image: mongo:8.0
+    image: mongo:8.2
     container_name: ${CONTAINER_PREFIX:-wac-dev}-mongo
     restart: unless-stopped
     logging: *logging
@@ -75,7 +75,7 @@ services:
 
   # restores the demo data every night
   reset:
-    image: mongo:8.0
+    image: mongo:8.2
     container_name: ${CONTAINER_PREFIX:-wac-dev}-reset
     restart: unless-stopped
     logging: *logging
