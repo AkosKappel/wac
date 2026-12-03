@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /wac-api
+    schedule:
+      interval: monthly
+    groups:
+      minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /wac-ufe
+    schedule:
+      interval: monthly
+    groups:
+      minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories: [/docker/nginx, /wac-api/build/docker, /wac-ufe/build/docker]
+    schedule:
+      interval: monthly
+
+  # /deploy holds the production Compose files
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy]
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
