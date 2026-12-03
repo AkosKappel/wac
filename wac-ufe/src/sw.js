@@ -1,9 +1,9 @@
 // Service worker: the app keeps working offline with what it has seen, and stays current online.
 // Pages, API answers and files come from the network first and fall back to the cache, so the
 // demo never shows stale data while online and a deploy is picked up at once. Stencil's chunks
-// (build/p-<hash>.js) never change under the same URL, so they come from the cache. Google Fonts
-// are left to the browser's HTTP cache: the Content-Security-Policy (connect-src 'self') also
-// applies to this worker, and it stays strict.
+// (build/p-<hash>.js and p-<hash>.entry.js) never change under the same URL, so they come from
+// the cache. Google Fonts are left to the browser's HTTP cache: the Content-Security-Policy
+// (connect-src 'self') also applies to this worker, and it stays strict.
 const CACHE = 'ambulance-v1';
 const SHELL = [
   '/',
@@ -57,7 +57,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   // the health check and the Swagger page are for monitors and developers, always live
   if (url.pathname === '/api/health' || url.pathname.startsWith('/api-docs')) return;
-  if (/\/build\/p-[\w-]+\.(js|css)$/.test(url.pathname)) {
+  if (/\/build\/p-[\w.-]+\.(js|css)$/.test(url.pathname)) {
     event.respondWith(cacheFirst(request));
   } else {
     // an app route offline gets the cached shell, which routes in the browser
