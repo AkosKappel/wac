@@ -32,7 +32,6 @@
     "test.watch": "stencil test --spec --e2e --max-workers=1 --watchAll",
     "generate": "stencil generate",
     "openapi": "../scripts/generate-api.sh",
-    "test:jest": "jest --config ./jest.config.js",
     "format": "prettier --write .",
     "lint": "prettier --check ."
   },
@@ -43,11 +42,9 @@
     "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
-    "@babel/preset-env": "^7.24.3",
     "@types/jest": "^29.5.6",
     "@types/node": "^24.19.0",
     "axe-core": "^4.14.0",
-    "babel-jest": "^29.7.0",
     "jest": "^29.7.0",
     "jest-cli": "^29.7.0",
     "js-yaml": "^4.1.0",
