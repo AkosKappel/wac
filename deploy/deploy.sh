@@ -54,6 +54,8 @@ if ((distance < 20 || distance > 1420)); then
 fi
 
 echo "Deploying $tag (running: ${previous:-none})"
+# Pull first: if it fails, config/ and .env still match the running version.
+IMAGE_TAG=$tag docker compose pull -q api nginx
 for entry in "${config[@]}"; do
   source=${entry%%:*}
   target=${entry#*:}
@@ -65,7 +67,6 @@ done
 echo "Config of ${tag#sha-} fetched into ./config"
 
 sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$tag/" .env
-docker compose pull -q api nginx
 docker compose up -d
 # The config may have changed: nginx and the reset job read it only at start.
 docker compose up -d --force-recreate nginx reset
