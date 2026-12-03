@@ -138,12 +138,15 @@ func (this *mongoSvc[DocType]) connect(ctx context.Context) (*mongo.Client, erro
 	ctx, contextCancel := context.WithTimeout(ctx, this.Timeout)
 	defer contextCancel()
 
-	var uri = fmt.Sprintf("mongodb://%v:%v", this.ServerHost, this.ServerPort)
-	if len(this.UserName) != 0 {
-		uri = fmt.Sprintf("mongodb://%v:%v@%v:%v", this.UserName, this.Password, this.ServerHost, this.ServerPort)
+	opts := options.Client().
+		ApplyURI(fmt.Sprintf("mongodb://%v:%v", this.ServerHost, this.ServerPort)).
+		SetConnectTimeout(this.Timeout)
+	// credentials go through options, not the URI, so a password with @, : or / needs no escaping
+	if this.UserName != "" {
+		opts.SetAuth(options.Credential{Username: this.UserName, Password: this.Password})
 	}
 
-	client, err := mongo.Connect(ctx, options.Client().ApplyURI(uri).SetConnectTimeout(10*time.Second))
+	client, err := mongo.Connect(ctx, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -171,32 +174,30 @@ func (this *mongoSvc[DocType]) Ping(ctx context.Context) error {
 }
 
 func (this *mongoSvc[DocType]) Disconnect(ctx context.Context) error {
-	client := this.client.Load()
-
-	if client != nil {
-		this.clientLock.Lock()
-		defer this.clientLock.Unlock()
-
-		client = this.client.Load()
-		defer this.client.Store(nil)
-		if client != nil {
-			if err := client.Disconnect(ctx); err != nil {
-				return err
-			}
-		}
+	this.clientLock.Lock()
+	defer this.clientLock.Unlock()
+	client := this.client.Swap(nil)
+	if client == nil {
+		return nil
 	}
-	return nil
+	return client.Disconnect(ctx)
+}
+
+func (this *mongoSvc[DocType]) collection(ctx context.Context) (*mongo.Collection, error) {
+	client, err := this.connect(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return client.Database(this.DbName).Collection(this.Collection), nil
 }
 
 func (this *mongoSvc[DocType]) CreateDocument(ctx context.Context, id string, document *DocType) error {
 	ctx, contextCancel := context.WithTimeout(ctx, this.Timeout)
 	defer contextCancel()
-	client, err := this.connect(ctx)
+	collection, err := this.collection(ctx)
 	if err != nil {
 		return err
 	}
-	db := client.Database(this.DbName)
-	collection := db.Collection(this.Collection)
 	_, err = collection.InsertOne(ctx, document)
 	if mongo.IsDuplicateKeyError(err) {
 		return ErrConflict
@@ -207,12 +208,10 @@ func (this *mongoSvc[DocType]) CreateDocument(ctx context.Context, id string, do
 func (this *mongoSvc[DocType]) FindDocument(ctx context.Context, id string) (*DocType, error) {
 	ctx, contextCancel := context.WithTimeout(ctx, this.Timeout)
 	defer contextCancel()
-	client, err := this.connect(ctx)
+	collection, err := this.collection(ctx)
 	if err != nil {
 		return nil, err
 	}
-	db := client.Database(this.DbName)
-	collection := db.Collection(this.Collection)
 	result := collection.FindOne(ctx, bson.D{{Key: this.KeyField, Value: id}})
 	switch result.Err() {
 	case nil:
@@ -231,12 +230,10 @@ func (this *mongoSvc[DocType]) FindDocument(ctx context.Context, id string) (*Do
 func (this *mongoSvc[DocType]) FindDocuments(ctx context.Context) ([]*DocType, error) {
 	ctx, contextCancel := context.WithTimeout(ctx, this.Timeout)
 	defer contextCancel()
-	client, err := this.connect(ctx)
+	collection, err := this.collection(ctx)
 	if err != nil {
 		return nil, err
 	}
-	db := client.Database(this.DbName)
-	collection := db.Collection(this.Collection)
 	cursor, err := collection.Find(ctx, bson.D{})
 	if err != nil {
 		return nil, err
@@ -257,11 +254,10 @@ func (this *mongoSvc[DocType]) FindDocuments(ctx context.Context) ([]*DocType, e
 func (this *mongoSvc[DocType]) UpdateDocument(ctx context.Context, id string, filter bson.D, update bson.D) (*DocType, error) {
 	ctx, contextCancel := context.WithTimeout(ctx, this.Timeout)
 	defer contextCancel()
-	client, err := this.connect(ctx)
+	collection, err := this.collection(ctx)
 	if err != nil {
 		return nil, err
 	}
-	collection := client.Database(this.DbName).Collection(this.Collection)
 	result := collection.FindOneAndUpdate(
 		ctx,
 		append(bson.D{{Key: this.KeyField, Value: id}}, filter...),
@@ -282,12 +278,10 @@ func (this *mongoSvc[DocType]) UpdateDocument(ctx context.Context, id string, fi
 func (this *mongoSvc[DocType]) DeleteDocument(ctx context.Context, id string) error {
 	ctx, contextCancel := context.WithTimeout(ctx, this.Timeout)
 	defer contextCancel()
-	client, err := this.connect(ctx)
+	collection, err := this.collection(ctx)
 	if err != nil {
 		return err
 	}
-	db := client.Database(this.DbName)
-	collection := db.Collection(this.Collection)
 	result, err := collection.DeleteOne(ctx, bson.D{{Key: this.KeyField, Value: id}})
 	if err != nil {
 		return err
@@ -301,32 +295,32 @@ func (this *mongoSvc[DocType]) DeleteDocument(ctx context.Context, id string) er
 func (this *mongoSvc[DocType]) CountDocuments(ctx context.Context, filter bson.D) (int64, error) {
 	ctx, contextCancel := context.WithTimeout(ctx, this.Timeout)
 	defer contextCancel()
-	client, err := this.connect(ctx)
+	collection, err := this.collection(ctx)
 	if err != nil {
 		return 0, err
 	}
-	return client.Database(this.DbName).Collection(this.Collection).CountDocuments(ctx, filter)
+	return collection.CountDocuments(ctx, filter)
 }
 
 func (this *mongoSvc[DocType]) UpdateDocuments(ctx context.Context, filter bson.D, update bson.D) error {
 	ctx, contextCancel := context.WithTimeout(ctx, this.Timeout)
 	defer contextCancel()
-	client, err := this.connect(ctx)
+	collection, err := this.collection(ctx)
 	if err != nil {
 		return err
 	}
-	_, err = client.Database(this.DbName).Collection(this.Collection).UpdateMany(ctx, filter, update)
+	_, err = collection.UpdateMany(ctx, filter, update)
 	return err
 }
 
 func (this *mongoSvc[DocType]) Aggregate(ctx context.Context, pipeline any, results any) error {
 	ctx, contextCancel := context.WithTimeout(ctx, this.Timeout)
 	defer contextCancel()
-	client, err := this.connect(ctx)
+	collection, err := this.collection(ctx)
 	if err != nil {
 		return err
 	}
-	cursor, err := client.Database(this.DbName).Collection(this.Collection).Aggregate(ctx, pipeline)
+	cursor, err := collection.Aggregate(ctx, pipeline)
 	if err != nil {
 		return err
 	}
