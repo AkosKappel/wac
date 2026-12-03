@@ -15,13 +15,10 @@ COPY cmd/ cmd/
 # ensure tests are passing
 RUN go test ./...
 
-# create executable - ambulance-webapi-srv
-# we want to use scratch image so setting
-# the build options in the way that will link all dependencies statically
+# a static binary (no cgo), so it runs on the scratch image
 RUN CGO_ENABLED=0 GOOS=linux \
     go build \
     -ldflags="-w -s" \
-    -installsuffix 'static' \
     -o ./ambulance-webapi-srv ./cmd/ambulance-api-service
 
 ############################################
