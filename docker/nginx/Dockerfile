@@ -17,7 +17,7 @@ FROM node:24-slim AS api-docs
 WORKDIR /docs
 RUN npm pack --silent swagger-ui-dist@5.33.0 && tar -xzf swagger-ui-dist-5.33.0.tgz
 
-FROM nginx:1.30-alpine
+FROM nginx:1.31-alpine
 
 COPY --from=build /build/www /usr/share/nginx/html
 COPY --from=api-docs /docs/package/swagger-ui-bundle.js /docs/package/swagger-ui.css /usr/share/nginx/html/api-docs/
