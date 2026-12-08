@@ -1,6 +1,6 @@
 # Builds the Stencil micro-frontend and serves it with nginx, which also proxies /api
 # to the backend. Build context: the repository root.
-FROM node:24-slim AS build
+FROM node:26-slim AS build
 
 WORKDIR /build
 # puppeteer is only needed for the e2e tests
@@ -13,7 +13,7 @@ COPY wac-ufe/ ./
 RUN npm run build
 
 # Swagger UI for /api-docs/; npm pack downloads only the package, without its dependencies
-FROM node:24-slim AS api-docs
+FROM node:26-slim AS api-docs
 WORKDIR /docs
 RUN npm pack --silent swagger-ui-dist@5.33.0 && tar -xzf swagger-ui-dist-5.33.0.tgz
 
