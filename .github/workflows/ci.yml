@@ -21,7 +21,7 @@ jobs:
         working-directory: wac-api
     services:
       mongo:
-        image: mongo:8.0
+        image: mongo:9.0
         env:
           MONGO_INITDB_ROOT_USERNAME: root
           MONGO_INITDB_ROOT_PASSWORD: ci-only-password
@@ -50,7 +50,8 @@ jobs:
       - name: Vet
         run: go vet ./...
       - name: Test
-        run: go test -race ./...
+        # -count=1: the integration test talks to the MongoDB service, which Go's test cache cannot see
+        run: go test -race -count=1 ./...
       - name: Vulnerabilities
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
 
