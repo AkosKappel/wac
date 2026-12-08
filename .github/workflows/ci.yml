@@ -21,7 +21,7 @@ jobs:
         working-directory: wac-api
     services:
       mongo:
-        image: mongo:8.0
+        image: mongo:9.0
         env:
           MONGO_INITDB_ROOT_USERNAME: root
           MONGO_INITDB_ROOT_PASSWORD: ci-only-password

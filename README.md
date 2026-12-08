@@ -30,7 +30,7 @@ flowchart LR
   browser[Browser] --> funnel[Cloudflare Tunnel<br/>HTTPS connector]
   funnel --> nginx[nginx<br/>frontend, /api proxy, CSP]
   nginx --> api[Go API<br/>Gin]
-  api --> mongo[(MongoDB 8)]
+  api --> mongo[(MongoDB 9)]
   reset[Nightly reset<br/>mongosh seed.js] --> mongo
 ```
 
