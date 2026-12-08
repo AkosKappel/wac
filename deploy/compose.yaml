@@ -16,7 +16,7 @@ x-mongo-env: &mongo-env
 
 services:
   mongo:
-    image: mongo:8.0
+    image: mongo:9.0
     container_name: ambulance-mongo
     restart: unless-stopped
     logging: *logging
@@ -75,7 +75,7 @@ services:
 
   # Restores the demo data every night from config/mongo/seed.js.
   reset:
-    image: mongo:8.0
+    image: mongo:9.0
     container_name: ambulance-reset
     restart: unless-stopped
     logging: *logging
