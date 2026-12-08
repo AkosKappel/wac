@@ -12,7 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"
-	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type AmbulanceDlSuite struct {
@@ -411,7 +411,7 @@ func (suite *AmbulanceDlSuite) Test_UpdateDeviceListEntry_KeepsLogs() {
 
 	// ASSERT
 	suite.Equal(200, recorder.Code)
-	set := update.Map()["$set"].(bson.D).Map()
+	set := asMap(asMap(update)["$set"].(bson.D))
 	suite.NotContains(set, "logList")
 	suite.NotContains(set, "id")
 }
@@ -481,7 +481,7 @@ func (suite *AmbulanceDlSuite) Test_UpdateDeviceListEntry_RecordsChanges() {
 
 	// ASSERT
 	suite.Equal(200, recorder.Code)
-	push := update.Map()["$push"].(bson.D).Map()["history"].(bson.D).Map()
+	push := asMap(asMap(asMap(update)["$push"].(bson.D))["history"].(bson.D))
 	record := push["$each"].([]ChangeRecord)[0]
 	fields := []string{}
 	for _, change := range record.Changes {
@@ -489,6 +489,15 @@ func (suite *AmbulanceDlSuite) Test_UpdateDeviceListEntry_RecordsChanges() {
 	}
 	suite.Equal([]string{"deviceId", "warrantyUntil", "price"}, fields)
 	suite.Equal(-maxHistory, push["$slice"])
-	set := update.Map()["$set"].(bson.D).Map()
+	set := asMap(asMap(update)["$set"].(bson.D))
 	suite.Equal(Department{Code: "test-department-code", Name: "Stored department"}, set["department"])
+}
+
+// asMap indexes a bson.D by key; driver v2 dropped bson.D.Map.
+func asMap(document bson.D) map[string]any {
+	result := make(map[string]any, len(document))
+	for _, element := range document {
+		result[element.Key] = element.Value
+	}
+	return result
 }
