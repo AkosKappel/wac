@@ -15,14 +15,13 @@ touching it. Operations live in the infra repository (`apps/ambulance/`).
 ## First setup
 
 ```bash
-mkdir -p ~/deploy/ambulance/tailscale ~/deploy/ambulance/cloudflared
-cp deploy/compose.yaml deploy/compose.tailscale.yaml deploy/compose.cloudflare.yaml deploy/deploy.sh ~/deploy/ambulance/
-cp deploy/tailscale/serve.json ~/deploy/ambulance/tailscale/
+mkdir -p ~/deploy/ambulance/cloudflared
+cp deploy/compose.yaml deploy/compose.cloudflare.yaml deploy/deploy.sh ~/deploy/ambulance/
 cp deploy/.env.example ~/deploy/ambulance/.env   # fill in the passwords, chmod 600
 ```
 
-Put the Tailscale auth key into `tailscale/ts.env` (`TS_AUTHKEY=...`, `chmod 600`), then
-`./deploy.sh`.
+Put the tunnel token into `cloudflared/tunnel.env` (see [Public address](#public-address)),
+then `./deploy.sh`.
 
 ## Deploy a new version
 
@@ -41,5 +40,3 @@ https://ambulance.akoskappel.dev goes through a Cloudflare Tunnel: `compose.clou
 `cloudflared` connector that forwards every request to nginx. Its token goes into
 `cloudflared/tunnel.env` (`TUNNEL_TOKEN=...`, `chmod 600`; print it with
 `cloudflared tunnel token ambulance` on a machine logged in to the `akoskappel.dev` zone).
-The Tailscale sidecar still serves the old `ambulance.tailb52c43.ts.net` address, where nginx
-answers with a 301 to the new domain.
