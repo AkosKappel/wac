@@ -17,6 +17,12 @@ updates:
       minor-and-patch:
         patterns: ['*']
         update-types: [minor, patch]
+    ignore:
+      # Stencil's Jest runner supports Jest 29 at most.
+      - dependency-name: jest
+        update-types: [version-update:semver-major]
+      - dependency-name: '@types/jest'
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker
     directories: [/docker/nginx, /wac-api/build/docker, /wac-ufe/build/docker]
