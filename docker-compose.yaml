@@ -12,7 +12,7 @@ x-mongo-env: &mongo-env
 services:
   mongo:
     image: mongo:9.0
-    container_name: ${CONTAINER_PREFIX:-wac-dev}-mongo
+    container_name: ${CONTAINER_PREFIX:-ambulance-dev}-mongo
     restart: unless-stopped
     logging: *logging
     deploy:
@@ -50,7 +50,7 @@ services:
     build:
       context: ./wac-api
       dockerfile: build/docker/Dockerfile
-    container_name: ${CONTAINER_PREFIX:-wac-dev}-api
+    container_name: ${CONTAINER_PREFIX:-ambulance-dev}-api
     restart: unless-stopped
     logging: *logging
     deploy:
@@ -76,7 +76,7 @@ services:
   # restores the demo data every night
   reset:
     image: mongo:9.0
-    container_name: ${CONTAINER_PREFIX:-wac-dev}-reset
+    container_name: ${CONTAINER_PREFIX:-ambulance-dev}-reset
     restart: unless-stopped
     logging: *logging
     deploy:
@@ -103,7 +103,7 @@ services:
     build:
       context: .
       dockerfile: docker/nginx/Dockerfile
-    container_name: ${CONTAINER_PREFIX:-wac-dev}-nginx
+    container_name: ${CONTAINER_PREFIX:-ambulance-dev}-nginx
     restart: unless-stopped
     logging: *logging
     deploy:

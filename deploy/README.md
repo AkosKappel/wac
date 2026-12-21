@@ -6,7 +6,7 @@ touching it. Operations live in the infra repository (`apps/ambulance/`).
 
 | | Development (`~/projects/wac`) | Production (`~/deploy/ambulance`) |
 | --- | --- | --- |
-| Compose project | `wac` (containers `wac-dev-*`) | `ambulance` (containers `ambulance-prod-*`) |
+| Compose project | `wac` (containers `ambulance-dev-*`) | `ambulance` (containers `ambulance-prod-*`) |
 | Images | built locally or pulled | `ghcr.io/akoskappel/wac-api` and `wac-nginx` at `IMAGE_TAG` |
 | Config (nginx, Mongo scripts) | `docker/` in the checkout | `config/`, fetched from GitHub at the deployed commit |
 | Ports | staging `8081`, `27018` | `127.0.0.1:8084`, MongoDB without a host port |
