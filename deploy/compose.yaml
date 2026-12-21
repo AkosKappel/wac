@@ -17,7 +17,7 @@ x-mongo-env: &mongo-env
 services:
   mongo:
     image: mongo:9.0
-    container_name: ambulance-mongo
+    container_name: ambulance-prod-mongo
     restart: unless-stopped
     logging: *logging
     deploy:
@@ -50,7 +50,7 @@ services:
 
   api:
     image: ghcr.io/akoskappel/wac-api:${IMAGE_TAG:?set IMAGE_TAG in .env}
-    container_name: ambulance-api
+    container_name: ambulance-prod-api
     restart: unless-stopped
     logging: *logging
     deploy:
@@ -76,7 +76,7 @@ services:
   # Restores the demo data every night from config/mongo/seed.js.
   reset:
     image: mongo:9.0
-    container_name: ambulance-reset
+    container_name: ambulance-prod-reset
     restart: unless-stopped
     logging: *logging
     deploy:
@@ -100,7 +100,7 @@ services:
 
   nginx:
     image: ghcr.io/akoskappel/wac-nginx:${IMAGE_TAG}
-    container_name: ambulance-nginx
+    container_name: ambulance-prod-nginx
     restart: unless-stopped
     logging: *logging
     deploy:
