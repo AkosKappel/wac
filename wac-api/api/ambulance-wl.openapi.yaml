@@ -635,6 +635,9 @@ components:
       properties:
         id:
           type: string
+          minLength: 1
+          maxLength: 64
+          pattern: "^[A-Za-z0-9_-]+$"
           example: x321ab3
           description: Unique id of the device
         name:
@@ -735,6 +738,9 @@ components:
       properties:
         id:
           type: string
+          minLength: 1
+          maxLength: 64
+          pattern: "^[A-Za-z0-9_-]+$"
           example: x321ab3
           description: Unique id of the log
         text:

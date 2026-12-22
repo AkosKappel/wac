@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -25,9 +26,27 @@ const (
 	maxHistory        = 50
 	maxPersonLength   = 100
 	maxFaults         = 100
+	maxDevices        = 200
+	minYear           = 1900
+	maxYear           = 2200
 )
 
 var departmentCode = regexp.MustCompile(`^[a-z0-9-]+$`)
+
+// Ids of devices and log entries become part of page addresses, so they hold no slashes.
+var entryId = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+const invalidIdMessage = "Id must be 1 to 64 letters, digits, dashes or underscores"
+
+// validateDate returns a message when the year is implausible. Beyond year 9999 (in UTC,
+// which is how MongoDB returns it) a date cannot be written as JSON, so one stored date
+// would break every list that contains it.
+func validateDate(date time.Time, field string) string {
+	if year := date.UTC().Year(); year < minYear || year > maxYear {
+		return fmt.Sprintf("%s must be between the years %d and %d", field, minYear, maxYear)
+	}
+	return ""
+}
 
 var logTypes = []LogType{PURCHASE, INSTALLATION, SERVICE, CALIBRATION, REPAIR, OTHER}
 
@@ -46,6 +65,10 @@ func validateText(value *string, field string, max int) string {
 // validateDevice normalises the device and returns a message for the first invalid field,
 // or "" when the device is valid.
 func validateDevice(device *DeviceListEntry) string {
+	// a missing id is filled in later
+	if device.Id != "" && !entryId.MatchString(device.Id) {
+		return invalidIdMessage
+	}
 	if message := validateText(&device.Name, "Name", maxNameLength); message != "" {
 		return message
 	}
@@ -54,6 +77,9 @@ func validateDevice(device *DeviceListEntry) string {
 	}
 	if device.WarrantyUntil.IsZero() {
 		return "Warranty date is required"
+	}
+	if message := validateDate(device.WarrantyUntil, "Warranty date"); message != "" {
+		return message
 	}
 	if device.Price < 0 || device.Price > maxPrice {
 		return fmt.Sprintf("Price must be between 0 and %d", maxPrice)
@@ -82,6 +108,9 @@ func validateLog(entry *DeviceLog) string {
 	if entry.Id == "" || entry.Id == "@new" {
 		entry.Id = uuid.NewString()
 	}
+	if !entryId.MatchString(entry.Id) {
+		return invalidIdMessage
+	}
 	return validateLogFields(entry)
 }
 
@@ -92,6 +121,12 @@ func validateLogFields(entry *DeviceLog) string {
 	}
 	if !slices.Contains(logTypes, entry.Type) {
 		return "Unknown log entry type"
+	}
+	// a missing date is filled in or left as it is
+	if !entry.CreatedAt.IsZero() {
+		if message := validateDate(entry.CreatedAt, "Date"); message != "" {
+			return message
+		}
 	}
 	return validateText(&entry.Text, "Text", maxLogTextLength)
 }

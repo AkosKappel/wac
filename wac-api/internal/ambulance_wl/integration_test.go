@@ -76,10 +76,15 @@ func TestIntegration(t *testing.T) {
 		}
 	}
 
+	t.Run("rejects ids and dates that would break the list", func(t *testing.T) {
+		expect(t, call(engine, "POST", devices, strings.Replace(device, `"d1"`, `"..//evil.example/x"`, 1)), http.StatusBadRequest)
+		expect(t, call(engine, "POST", devices, strings.Replace(device, "2030-01-01T00:00:00Z", "9999-12-31T23:59:59-01:00", 1)), http.StatusBadRequest)
+	})
+
 	t.Run("empty list is an empty array", func(t *testing.T) {
 		r := call(engine, "GET", devices, "")
 		expect(t, r, http.StatusOK)
-		if r.Body.String() != "[]" {
+		if strings.TrimSpace(r.Body.String()) != "[]" {
 			t.Fatalf("got %s, want []", r.Body.String())
 		}
 	})
@@ -313,5 +318,19 @@ func TestIntegration(t *testing.T) {
 		expect(t, call(engine, "DELETE", devices+"/d1/logs/l3", ""), http.StatusNotFound)
 		expect(t, call(engine, "DELETE", devices+"/d1", ""), http.StatusNoContent)
 		expect(t, call(engine, "DELETE", devices+"/d1", ""), http.StatusNotFound)
+	})
+
+	t.Run("limits the number of devices", func(t *testing.T) {
+		create := func(i int) *httptest.ResponseRecorder {
+			return call(engine, "POST", devices, strings.Replace(device, `"d1"`, fmt.Sprintf(`"cap-%d"`, i), 1))
+		}
+		created := 0
+		for created <= maxDevices && create(created).Code == http.StatusCreated {
+			created++
+		}
+		if created == 0 || created > maxDevices {
+			t.Fatalf("created %d devices", created)
+		}
+		expect(t, create(created), http.StatusConflict)
 	})
 }

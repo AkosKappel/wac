@@ -20,6 +20,15 @@ func TestValidateDevice(t *testing.T) {
 		{"long name", func(d *DeviceListEntry) { d.Name = strings.Repeat("é", maxNameLength+1) }, "Name can have at most 100 characters"},
 		{"no device ID", func(d *DeviceListEntry) { d.DeviceId = "" }, "Device ID is required"},
 		{"no warranty date", func(d *DeviceListEntry) { d.WarrantyUntil = time.Time{} }, "Warranty date is required"},
+		{"id with a path", func(d *DeviceListEntry) { d.Id = "..//evil.example/x" }, invalidIdMessage},
+		{"long id", func(d *DeviceListEntry) { d.Id = strings.Repeat("a", 65) }, invalidIdMessage},
+		{"long log id", func(d *DeviceListEntry) { d.LogList = []DeviceLog{{Id: strings.Repeat("<", 65), Text: "x"}} }, invalidIdMessage},
+		{"warranty in year 10000 UTC", func(d *DeviceListEntry) {
+			d.WarrantyUntil = time.Date(9999, 12, 31, 23, 59, 59, 0, time.FixedZone("", -3600))
+		}, "Warranty date must be between the years 1900 and 2200"},
+		{"log before year 0 UTC", func(d *DeviceListEntry) {
+			d.LogList = []DeviceLog{{Text: "x", CreatedAt: time.Date(0, 1, 1, 0, 0, 0, 0, time.FixedZone("", 3600))}}
+		}, "Date must be between the years 1900 and 2200"},
 		{"negative price", func(d *DeviceListEntry) { d.Price = -1 }, "Price must be between 0 and 100000000"},
 		{"no department", func(d *DeviceListEntry) { d.Department = Department{} }, "Department is required"},
 		{"negative service interval", func(d *DeviceListEntry) { d.ServiceIntervalDays = -1 }, "Service interval must be between 1 and 3650 days"},

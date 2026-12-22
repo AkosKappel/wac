@@ -84,6 +84,7 @@ func (this *DbServiceMock[DocType]) Ping(ctx context.Context) error {
 func (suite *AmbulanceDlSuite) SetupTest() {
 	suite.dbServiceMock = &DbServiceMock[DeviceListEntry]{}
 	suite.departmentsMock = &DbServiceMock[Department]{}
+	suite.dbServiceMock.On("CountDocuments", mock.Anything, bson.D{}).Return(int64(1), nil).Maybe()
 	suite.departmentsMock.
 		On("FindDocument", mock.Anything, mock.Anything).
 		Return(&Department{Code: "test-department-code", Name: "Stored department"}, nil)

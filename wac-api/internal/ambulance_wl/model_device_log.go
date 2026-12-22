@@ -16,7 +16,7 @@ import (
 type DeviceLog struct {
 
 	// Unique id of the log
-	Id string `json:"id" bson:"id"`
+	Id string `json:"id" bson:"id" validate:"regexp=^[A-Za-z0-9_-]+$"`
 
 	// Text of log operation
 	Text string `json:"text" bson:"text"`

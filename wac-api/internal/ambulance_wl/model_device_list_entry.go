@@ -16,7 +16,7 @@ import (
 type DeviceListEntry struct {
 
 	// Unique id of the device
-	Id string `json:"id" bson:"id"`
+	Id string `json:"id" bson:"id" validate:"regexp=^[A-Za-z0-9_-]+$"`
 
 	// Name of the device
 	Name string `json:"name" bson:"name"`

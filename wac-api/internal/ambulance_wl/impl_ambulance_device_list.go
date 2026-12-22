@@ -1,6 +1,7 @@
 package ambulance_wl
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 
@@ -22,6 +23,16 @@ func (this *implAmbulanceDeviceListAPI) CreateDeviceListEntry(ctx *gin.Context) 
 		return
 	}
 	if !this.resolveDepartment(ctx, &device) {
+		return
+	}
+	// the list is loaded and sent as a whole, so its size must stay limited
+	count, err := this.DB.CountDocuments(ctx, bson.D{})
+	if err != nil {
+		respondError(ctx, http.StatusBadGateway, "Failed to count devices in database", err)
+		return
+	}
+	if count >= maxDevices {
+		respondError(ctx, http.StatusConflict, fmt.Sprintf("The register can have at most %d devices", maxDevices), nil)
 		return
 	}
 	if device.Id == "" {
@@ -66,7 +77,8 @@ func (this *implAmbulanceDeviceListAPI) GetDeviceListEntries(ctx *gin.Context) {
 	for _, device := range devices {
 		syncLogDeviceIds(device)
 	}
-	ctx.JSON(http.StatusOK, devices)
+	// PureJSON: escaping <, > and & for HTML would make them six times longer
+	ctx.PureJSON(http.StatusOK, devices)
 }
 
 // GetDeviceListEntry - Provides details about Device list entry

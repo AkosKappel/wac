@@ -28,7 +28,7 @@ func (this *implAmbulanceMaintenanceAPI) GetMaintenanceDue(ctx *gin.Context) {
 		respondError(ctx, http.StatusBadGateway, "Failed to load the service plan from database", err)
 		return
 	}
-	ctx.JSON(http.StatusOK, items)
+	ctx.PureJSON(http.StatusOK, items)
 }
 
 // maintenanceDuePipeline finds devices with a service interval whose next service

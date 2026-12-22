@@ -130,6 +130,10 @@ func requestLogger() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		start := time.Now()
 		ctx.Next()
+		// for example a response that could not be written as JSON
+		for _, err := range ctx.Errors {
+			slog.ErrorContext(ctx, "request failed", "path", ctx.Request.URL.Path, "error", err.Err)
+		}
 		slog.InfoContext(ctx, "request",
 			"method", ctx.Request.Method,
 			"path", ctx.Request.URL.Path,
