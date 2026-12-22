@@ -163,6 +163,8 @@ export class HarkapAmbulanceWlApp {
             ></harkap-ambulance-wl-list>
           ) : page === 'device' ? (
             <harkap-ambulance-wl-editor
+              // another device gets a new editor: it loads its device only once
+              key={this.relativePath.split('/')[1]}
               entry-id={this.relativePath.split('/')[1]}
               base-path={this.basePath}
               api-base={this.apiBase}

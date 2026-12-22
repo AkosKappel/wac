@@ -26,6 +26,21 @@ describe('harkap-ambulance-wl-app', () => {
     expect(page.root.shadowRoot.querySelector('harkap-ambulance-wl-editor').getAttribute('entry-id')).toEqual('@new');
   });
 
+  it('opens another device in a new editor, but a log entry in the same one', async () => {
+    const page = await render('http://localhost/devices/ct-01');
+    const editor = () => page.root.shadowRoot.querySelector('harkap-ambulance-wl-editor');
+    const first = editor();
+
+    page.rootInstance.relativePath = 'devices/ct-01/log/ct-01-1';
+    await page.waitForChanges();
+    expect(editor()).toBe(first);
+
+    page.rootInstance.relativePath = 'devices/mri-01';
+    await page.waitForChanges();
+    expect(editor().getAttribute('entry-id')).toEqual('mri-01');
+    expect(editor()).not.toBe(first);
+  });
+
   it('marks the current page in the navigation', async () => {
     const page = await render('http://localhost/about');
     expect(page.root.shadowRoot.querySelector('.app-nav [aria-current="page"]').getAttribute('href')).toEqual('/about');
