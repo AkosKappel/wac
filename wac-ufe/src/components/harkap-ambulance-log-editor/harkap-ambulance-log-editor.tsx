@@ -23,6 +23,9 @@ export class HarkapAmbulanceLogEditor {
   @State() busy = false;
   @State() confirmDelete = false;
 
+  /** the date as typed, so that an emptied field stays empty */
+  private dateInput: string;
+
   private async getDeviceLogAsync(): Promise<DeviceLog> {
     if (this.logId === '@new') {
       this.isValid = false;
@@ -111,12 +114,11 @@ export class HarkapAmbulanceLogEditor {
             <md-outlined-text-field
               type="datetime-local"
               required
-              value={toLocalDateTimeInput(this.log.createdAt)}
+              value={this.dateInput ?? toLocalDateTimeInput(this.log.createdAt)}
               oninput={(ev: InputEvent) => {
-                const date = new Date(this.inputValue(ev));
-                if (!isNaN(date.getTime())) {
-                  this.log.createdAt = date.toISOString();
-                }
+                this.dateInput = this.inputValue(ev);
+                const date = new Date(this.dateInput);
+                this.log.createdAt = isNaN(date.getTime()) ? undefined : date.toISOString();
                 this.isValid = this.isFormValid();
               }}
               label={m.dateTime}

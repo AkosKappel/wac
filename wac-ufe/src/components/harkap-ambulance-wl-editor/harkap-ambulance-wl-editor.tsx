@@ -38,6 +38,8 @@ export class HarkapAmbulanceWlEditor {
   private unwatch: () => void;
   private logHeading: HTMLElement;
   private logOpen = false;
+  /** the price as typed: rendering it formatted would change it under the cursor */
+  private priceInput: string;
 
   @State() departments: Department[] = [];
 
@@ -63,7 +65,9 @@ export class HarkapAmbulanceWlEditor {
     }
 
     try {
-      this.entry = await apiClients(this.apiBase).devices.getDeviceListEntry({ entryId: this.entryId });
+      const entry = await apiClients(this.apiBase).devices.getDeviceListEntry({ entryId: this.entryId });
+      // the API leaves out a price of 0; in the form a missing price is an emptied field
+      this.entry = { ...entry, price: entry.price ?? 0 };
       this.isValid = true;
       this.makeQrCode();
     } catch (err) {
@@ -212,14 +216,12 @@ export class HarkapAmbulanceWlEditor {
               <md-outlined-text-field
                 type="date"
                 required
-                value={(this.entry.warrantyUntil ? new Date(this.entry.warrantyUntil) : new Date())
-                  .toISOString()
-                  .substring(0, 10)}
+                value={
+                  this.entry.warrantyUntil ? new Date(this.entry.warrantyUntil).toISOString().substring(0, 10) : ''
+                }
                 oninput={(ev: InputEvent) => {
                   const date = new Date(this.inputValue(ev));
-                  if (!isNaN(date.getTime())) {
-                    this.entry.warrantyUntil = date.toISOString();
-                  }
+                  this.entry.warrantyUntil = isNaN(date.getTime()) ? undefined : date.toISOString();
                   this.isValid = this.isFormValid();
                 }}
                 label={m.warrantyUntil}
@@ -252,10 +254,11 @@ export class HarkapAmbulanceWlEditor {
 
               <md-outlined-text-field
                 required
-                value={this.entry.price?.toFixed(2)}
+                value={this.priceInput ?? this.entry.price?.toFixed(2)}
                 oninput={(ev: InputEvent) => {
-                  const inputValue = parseFloat(this.inputValue(ev));
-                  this.entry.price = isNaN(inputValue) ? 0 : parseFloat(inputValue.toFixed(2));
+                  this.priceInput = this.inputValue(ev);
+                  const price = parseFloat(this.priceInput);
+                  this.entry.price = isNaN(price) ? undefined : parseFloat(price.toFixed(2));
                   this.isValid = this.isFormValid();
                 }}
                 label={m.price}
@@ -380,7 +383,8 @@ export class HarkapAmbulanceWlEditor {
   }
 
   private loadTheirs() {
-    this.entry = this.conflict;
+    this.priceInput = undefined;
+    this.entry = { ...this.conflict, price: this.conflict.price ?? 0 };
     this.conflict = undefined;
     this.isValid = this.isFormValid();
   }

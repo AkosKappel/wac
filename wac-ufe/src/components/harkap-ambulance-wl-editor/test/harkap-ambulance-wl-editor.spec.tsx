@@ -34,6 +34,32 @@ describe('harkap-ambulance-wl-editor', () => {
     expect(page.rootInstance.isFormValid()).toBeTruthy();
   });
 
+  it('does not accept an emptied warranty date or price', async () => {
+    const page = await newSpecPage({
+      components: [HarkapAmbulanceWlEditor],
+      html: `<harkap-ambulance-wl-editor entry-id="@new"></harkap-ambulance-wl-editor>`,
+    });
+    page.rootInstance.entry = { ...sampleEntry };
+    await page.waitForChanges();
+    const type = async (selector: string, value: string) => {
+      const field = page.root.shadowRoot.querySelector(selector) as any;
+      field.value = value;
+      field.oninput({ target: field }); // the mock DOM does not call it for an event
+      await page.waitForChanges();
+      expect(field.value).toBe(value);
+      return page.rootInstance.isValid;
+    };
+
+    for (const [selector, value] of [
+      ['[type="date"]', '2030-05-01'],
+      ['[max="100000000"]', '5'],
+    ]) {
+      expect(await type(selector, '')).toBeFalsy();
+      expect(await type(selector, value)).toBeTruthy();
+    }
+    expect(page.rootInstance.entry).toMatchObject({ warrantyUntil: '2030-05-01T00:00:00.000Z', price: 5 });
+  });
+
   describe('when somebody else saved the device first', () => {
     const stored = { ...sampleEntry, name: 'Ultrasound 2', version: 2 };
     const realFetch = global.fetch;
