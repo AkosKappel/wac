@@ -28,9 +28,10 @@ func (this *implAmbulanceDeviceListAPI) CreateDeviceListEntry(ctx *gin.Context) 
 	if device.Id == "" {
 		device.Id = uuid.New().String()
 	}
-	// both are kept by the server: lastServiceAt from service log entries, history from updates
+	// kept by the server: lastServiceAt from service log entries, history and version from updates
 	device.LastServiceAt = latestService(device.LogList)
 	device.History = nil
+	device.Version = 1
 	syncLogDeviceIds(&device)
 
 	switch err := this.DB.CreateDocument(ctx, device.Id, &device); err {
@@ -115,6 +116,11 @@ func (this *implAmbulanceDeviceListAPI) UpdateDeviceListEntry(ctx *gin.Context) 
 		return
 	}
 
+	if device.Version != stored.Version {
+		respondError(ctx, http.StatusConflict, deviceChangedMessage, nil)
+		return
+	}
+
 	// the log list changes only through the log endpoints, so saving a device that was
 	// loaded earlier cannot drop log entries added in the meantime
 	update := bson.D{{Key: "$set", Value: bson.D{
@@ -124,6 +130,7 @@ func (this *implAmbulanceDeviceListAPI) UpdateDeviceListEntry(ctx *gin.Context) 
 		{Key: "price", Value: device.Price},
 		{Key: "department", Value: device.Department},
 		{Key: "serviceIntervalDays", Value: device.ServiceIntervalDays},
+		{Key: "version", Value: stored.Version + 1},
 	}}}
 	if changes := deviceChanges(stored, &device); len(changes) > 0 {
 		record := ChangeRecord{ChangedAt: time.Now().UTC(), Changes: changes}
@@ -133,16 +140,28 @@ func (this *implAmbulanceDeviceListAPI) UpdateDeviceListEntry(ctx *gin.Context) 
 			{Key: "$slice", Value: -maxHistory},
 		}}}})
 	}
-	updated, err := this.DB.UpdateDocument(ctx, deviceId, nil, update)
+	updated, err := this.DB.UpdateDocument(ctx, deviceId, atVersion(stored.Version), update)
 	switch err {
 	case nil:
 		syncLogDeviceIds(updated)
 		ctx.JSON(http.StatusOK, updated)
 	case db_service.ErrNotFound:
-		respondError(ctx, http.StatusNotFound, "Device not found", nil)
+		// it was there a moment ago: another update (or a delete) came first
+		respondError(ctx, http.StatusConflict, deviceChangedMessage, nil)
 	default:
 		respondError(ctx, http.StatusBadGateway, "Failed to update device in database", err)
 	}
+}
+
+const deviceChangedMessage = "The device was changed in the meantime"
+
+// atVersion matches a device only while it still has the given version. Devices stored
+// before versions were introduced have none, which reads as 0.
+func atVersion(version int32) bson.D {
+	if version == 0 {
+		return bson.D{{Key: "version", Value: nil}}
+	}
+	return bson.D{{Key: "version", Value: version}}
 }
 
 // resolveDepartment replaces the device's department with the stored one, so devices only

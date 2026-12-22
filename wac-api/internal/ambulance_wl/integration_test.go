@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -114,7 +115,7 @@ func TestIntegration(t *testing.T) {
 	})
 
 	t.Run("device update keeps its id and its logs", func(t *testing.T) {
-		expect(t, call(engine, "PUT", devices+"/d1", `{"name": "EKG 2", "deviceId": "2-ekg", "warrantyUntil": "2030-01-01T00:00:00Z", "price": 10, "department": {"code": "int"}}`), http.StatusOK)
+		expect(t, call(engine, "PUT", devices+"/d1", `{"version": 1, "name": "EKG 2", "deviceId": "2-ekg", "warrantyUntil": "2030-01-01T00:00:00Z", "price": 10, "department": {"code": "int"}}`), http.StatusOK)
 		expect(t, call(engine, "PUT", devices+"/d1", `{"id": "other", "name": "EKG 2", "deviceId": "2-ekg"}`), http.StatusBadRequest)
 
 		r := call(engine, "GET", devices+"/d1", "")
@@ -129,6 +130,29 @@ func TestIntegration(t *testing.T) {
 		}
 		if len(stored.History) != 1 || len(stored.History[0].Changes) != 3 {
 			t.Errorf("history = %+v, want one record with name, deviceId and price", stored.History)
+		}
+	})
+
+	t.Run("an update based on an older version is refused", func(t *testing.T) {
+		update := func(version int, name string) *httptest.ResponseRecorder {
+			return call(engine, "PUT", devices+"/d1", fmt.Sprintf(`{"version": %d, "name": %q, "deviceId": "2-ekg", "warrantyUntil": "2030-01-01T00:00:00Z", "price": 10, "department": {"code": "int"}}`, version, name))
+		}
+		expect(t, update(1, "stale"), http.StatusConflict)
+		expect(t, update(0, "no version"), http.StatusConflict)
+
+		// of ten people saving the same version at once, one wins
+		var saved atomic.Int32
+		var wg sync.WaitGroup
+		for range 10 {
+			wg.Go(func() {
+				if update(2, "EKG 2").Code == http.StatusOK {
+					saved.Add(1)
+				}
+			})
+		}
+		wg.Wait()
+		if saved.Load() != 1 {
+			t.Errorf("%d updates of the same version were saved, want 1", saved.Load())
 		}
 	})
 
@@ -150,7 +174,7 @@ func TestIntegration(t *testing.T) {
 	})
 
 	t.Run("service plan", func(t *testing.T) {
-		const plan = `{"name": "EKG 2", "deviceId": "2-ekg", "warrantyUntil": "2030-01-01T00:00:00Z", "price": 10, "serviceIntervalDays": 30, "department": {"code": "int"}}`
+		const plan = `{"version": 3, "name": "EKG 2", "deviceId": "2-ekg", "warrantyUntil": "2030-01-01T00:00:00Z", "price": 10, "serviceIntervalDays": 30, "department": {"code": "int"}}`
 		expect(t, call(engine, "PUT", devices+"/d1", plan), http.StatusOK)
 		dueIds := func(days int) []string {
 			r := call(engine, "GET", fmt.Sprintf("/api/maintenance/due?days=%d", days), "")

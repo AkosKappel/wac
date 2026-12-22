@@ -33,4 +33,62 @@ describe('harkap-ambulance-wl-editor', () => {
     await page.rootInstance.isFormValid();
     expect(page.rootInstance.isFormValid()).toBeTruthy();
   });
+
+  describe('when somebody else saved the device first', () => {
+    const stored = { ...sampleEntry, name: 'Ultrasound 2', version: 2 };
+    const realFetch = global.fetch;
+    let sent: DeviceListEntry[];
+
+    // answers like the API: only a save based on version 2 is accepted
+    beforeEach(() => {
+      sent = [];
+      const respond = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body });
+      global.fetch = (async (url: string, init?: RequestInit) => {
+        if (init?.method === 'PUT') {
+          sent.push(JSON.parse(init.body as string));
+          return sent[sent.length - 1].version === 2 ? respond(200, stored) : respond(409, { message: 'changed' });
+        }
+        return respond(200, url.includes('/departments') ? [] : stored);
+      }) as any;
+    });
+    afterEach(() => (global.fetch = realFetch));
+
+    async function conflictingSave() {
+      const page = await newSpecPage({
+        components: [HarkapAmbulanceWlEditor],
+        html: `<harkap-ambulance-wl-editor entry-id="1" api-base="/api"></harkap-ambulance-wl-editor>`,
+      });
+      const editor = page.rootInstance;
+      editor.entry = { ...sampleEntry, price: 6000, version: 1 };
+      await editor.updateEntry();
+      await page.waitForChanges();
+      return { page, editor };
+    }
+
+    it('shows what differs and keeps the form', async () => {
+      const { page, editor } = await conflictingSave();
+      expect(editor.entry.price).toBe(6000);
+      const differences = Array.from(page.root.shadowRoot.querySelectorAll('.conflict li')).map(li => li.textContent);
+      expect(differences).toHaveLength(2);
+      expect(differences[0]).toContain('Ultrasound 2');
+    });
+
+    it('loads the stored version', async () => {
+      const { page, editor } = await conflictingSave();
+      editor.loadTheirs();
+      await page.waitForChanges();
+      expect(editor.entry).toEqual(stored);
+      expect(page.root.shadowRoot.querySelector('.conflict')).toBeNull();
+    });
+
+    it('saves the own version on top of the stored one', async () => {
+      const { page, editor } = await conflictingSave();
+      const closed = jest.fn();
+      page.root.addEventListener('editor-closed', closed);
+      editor.saveMine();
+      await new Promise(resolve => setTimeout(resolve));
+      expect(sent[1]).toMatchObject({ price: 6000, version: 2 });
+      expect(closed).toHaveBeenCalled();
+    });
+  });
 });

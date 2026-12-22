@@ -60,7 +60,7 @@ const device = (id, name, deviceId, warrantyInDays, price, departmentCode, logs)
     createdAt: new Date(day(-daysAgo).getTime() + (7 + ((i * 3) % 9)) * 60 * 60 * 1000),
   }));
   const services = logList.filter(log => log.type === 'service').map(log => log.createdAt);
-  const entry = { id, name, deviceId, warrantyUntil: day(warrantyInDays), price, department: departments[departmentCode], logList };
+  const entry = { id, name, deviceId, warrantyUntil: day(warrantyInDays), price, department: departments[departmentCode], logList, version: 1 };
   if (services.length) {
     entry.serviceIntervalDays = 365;
     entry.lastServiceAt = new Date(Math.max(...services));

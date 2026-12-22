@@ -15,6 +15,7 @@ A register of medical devices in hospital departments: devices with warranty, pr
 - Homepage with an overview computed by one MongoDB aggregation (`/api/stats`): device count and value, warranty states, value per department, log entries per month, and devices due for service.
 - Device list with search, filters by department and warranty state, sorting, filters kept in the URL, and CSV export.
 - Device form, a change history of its fields, and an operations log with entry types (purchase, installation, service, calibration, repair), validated in the browser and in the API.
+- Edit conflict detection: a device carries a version, and saving an older one answers 409. The form then shows what differs and offers to load the stored version or save its own.
 - Service plan: a service interval per device; a log entry of type service moves the next date, and `/api/maintenance/due` lists the devices due, computed in MongoDB.
 - Departments with floor and head of department (full CRUD); devices refer to them by code, a new name reaches their devices, and a department with devices cannot be deleted.
 - Warranty and service state at a glance: valid, due soon (amber), expired or overdue (red).

@@ -109,7 +109,10 @@ paths:
         - ambulanceDeviceList
       summary: Updates specific entry
       operationId: updateDeviceListEntry
-      description: Use this method to update content of the device list entry.
+      description: >-
+        Use this method to update content of the device list entry. Send back the version
+        the entry was loaded with: when somebody saved the device in the meantime, the
+        update is refused, so it cannot overwrite their changes.
       parameters:
         - in: path
           name: entryId
@@ -141,6 +144,8 @@ paths:
           description: Invalid input, or the id in the body does not match the URL
         "404":
           description: Entry with such ID does not exists
+        "409":
+          description: The device was changed since the given version was loaded
     delete:
       tags:
         - ambulanceDeviceList
@@ -529,6 +534,11 @@ components:
           maximum: 3650
           example: 365
           description: Days between two services; no service plan when missing
+        version:
+          type: integer
+          minimum: 1
+          example: 1
+          description: Grows with every update of the device fields; an update must send the version it is based on
         lastServiceAt:
           type: string
           format: date-time
@@ -730,6 +740,7 @@ components:
         warrantyUntil: "2038-12-24T10:05:00.000Z"
         price: 4.5
         serviceIntervalDays: 365
+        version: 1
         logList:
           - id: 1
             text: zakupenie zariadenia

@@ -158,6 +158,11 @@ const sk = {
     log: 'Prevádzkový log',
     loadFailed: 'Nepodarilo sa načítať zariadenie',
     saveFailed: 'Zariadenie sa nepodarilo uložiť',
+    conflictTitle: 'Zariadenie medzitým zmenil niekto iný',
+    conflictText: 'Vaše zmeny sa neuložili. V uloženej verzii sa líšia tieto polia:',
+    conflictMine: 'vy',
+    conflictLoad: 'Načítať uloženú verziu',
+    conflictOverwrite: 'Uložiť moju verziu',
     deleteFailed: 'Zariadenie sa nepodarilo zmazať',
     deleteTitle: 'Zmazať zariadenie?',
     deleteText: (name?: string) =>
@@ -457,6 +462,11 @@ const en: Messages = {
     log: 'Operations log',
     loadFailed: 'Could not load the device',
     saveFailed: 'Could not save the device',
+    conflictTitle: 'Someone else changed this device in the meantime',
+    conflictText: 'Your changes were not saved. These fields differ in the stored version:',
+    conflictMine: 'yours',
+    conflictLoad: 'Load the stored version',
+    conflictOverwrite: 'Save my version',
     deleteFailed: 'Could not delete the device',
     deleteTitle: 'Delete the device?',
     deleteText: (name?: string) =>

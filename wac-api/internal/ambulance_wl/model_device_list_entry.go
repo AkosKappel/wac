@@ -37,6 +37,9 @@ type DeviceListEntry struct {
 	// Days between two services; no service plan when missing
 	ServiceIntervalDays int32 `json:"serviceIntervalDays,omitempty,omitzero" bson:"serviceIntervalDays,omitempty"`
 
+	// Grows with every update of the device fields; an update must send the version it is based on
+	Version int32 `json:"version,omitempty,omitzero" bson:"version,omitempty"`
+
 	// Latest log entry of type service; set by the server
 	LastServiceAt time.Time `json:"lastServiceAt,omitempty,omitzero" bson:"lastServiceAt,omitempty"`
 

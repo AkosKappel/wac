@@ -4,6 +4,7 @@ import { apiClients, apiError } from '../../utils/api';
 import { ErrorPage } from '../../utils/error-page';
 import { ConfirmDialog } from '../../utils/confirm-dialog';
 import { ServiceBadge, WarrantyBadge } from '../../utils/warranty-badge';
+import { deviceDifferences } from '../../utils/device-diff';
 import { formatDate, formatDateTime, t } from '../../utils/i18n';
 import { nextService } from '../../utils/service';
 import { hrefTo, navigateTo, watchRelativePath, validateOnBlur } from '../../utils/utils';
@@ -25,6 +26,8 @@ export class HarkapAmbulanceWlEditor {
   @State() actionError: string;
   @State() busy = false;
   @State() confirmDelete = false;
+  /** the stored device, when somebody else saved it after this form was loaded */
+  @State() conflict: DeviceListEntry;
   /** QR code of the device page for the printed label, as SVG markup */
   @State() qrSvg: string;
 
@@ -220,7 +223,7 @@ export class HarkapAmbulanceWlEditor {
 
               {/* a new select once the departments arrive: Material Web ignores a value set before its options */}
               <md-outlined-select
-                key={`departments-${this.departments.length}`}
+                key={`departments-${this.departments.length}-${this.entry.version}`}
                 required
                 value={this.entry.department?.code}
                 oninput={(ev: InputEvent) => {
@@ -279,6 +282,8 @@ export class HarkapAmbulanceWlEditor {
           )}
 
           {this.entry?.serviceIntervalDays > 0 && this.entryId !== '@new' && this.serviceInfo()}
+
+          {this.conflict && this.conflictBanner()}
 
           {this.actionError && (
             <div class="banner" role="alert">
@@ -347,6 +352,49 @@ export class HarkapAmbulanceWlEditor {
         />
       </Host>
     );
+  }
+
+  private conflictBanner() {
+    const m = t().editor;
+    const differences = deviceDifferences(this.entry, this.conflict);
+    return (
+      <div class="banner conflict" role="alert">
+        <md-icon aria-hidden="true">sync_problem</md-icon>
+        <div>
+          <strong>{m.conflictTitle}</strong>
+          <p>{m.conflictText}</p>
+          {differences.length > 0 && (
+            <ul>
+              {differences.map(({ field, mine, theirs }) => (
+                <li>
+                  <strong>{m.fields[field]}:</strong> {theirs || '–'} ({m.conflictMine}: {mine || '–'})
+                </li>
+              ))}
+            </ul>
+          )}
+          <div class="conflict-actions">
+            <md-outlined-button id="load-theirs" disabled={this.busy} onClick={() => this.loadTheirs()}>
+              {m.conflictLoad}
+            </md-outlined-button>
+            <md-text-button id="save-mine" disabled={!this.isValid || this.busy} onClick={() => this.saveMine()}>
+              {m.conflictOverwrite}
+            </md-text-button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  private loadTheirs() {
+    this.entry = this.conflict;
+    this.conflict = undefined;
+    this.isValid = this.isFormValid();
+  }
+
+  // based on the version just shown, so a third save in the meantime is still noticed
+  private saveMine() {
+    this.entry = { ...this.entry, version: this.conflict.version };
+    this.updateEntry();
   }
 
   private serviceInfo() {
@@ -434,8 +482,9 @@ export class HarkapAmbulanceWlEditor {
   private async updateEntry() {
     this.busy = true;
     this.actionError = undefined;
+    this.conflict = undefined;
+    const devices = apiClients(this.apiBase).devices;
     try {
-      const devices = apiClients(this.apiBase).devices;
       if (this.entryId === '@new') {
         await devices.createDeviceListEntry({ deviceListEntry: this.entry });
       } else {
@@ -443,7 +492,13 @@ export class HarkapAmbulanceWlEditor {
       }
       this.editorClosed.emit('store');
     } catch (err) {
-      this.actionError = `${t().editor.saveFailed}: ${(await apiError(err)).message}`;
+      const { status, message } = await apiError(err);
+      this.actionError = `${t().editor.saveFailed}: ${message}`;
+      if (status === 409 && this.entryId !== '@new') {
+        // without the stored device (deleted, offline) the error message stays
+        this.conflict = await devices.getDeviceListEntry({ entryId: this.entryId }).catch(() => undefined);
+        this.actionError = this.conflict ? undefined : this.actionError;
+      }
     } finally {
       this.busy = false;
     }

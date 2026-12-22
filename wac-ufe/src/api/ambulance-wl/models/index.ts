@@ -104,6 +104,10 @@ export interface DeviceListEntry {
      */
     serviceIntervalDays?: number;
     /**
+     * Grows with every update of the device fields; an update must send the version it is based on
+     */
+    version?: number;
+    /**
      * Latest log entry of type service; set by the server
      */
     readonly lastServiceAt?: string;

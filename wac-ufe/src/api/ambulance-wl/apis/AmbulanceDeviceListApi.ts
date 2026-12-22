@@ -273,7 +273,7 @@ export class AmbulanceDeviceListApi extends runtime.BaseAPI {
     }
 
     /**
-     * Use this method to update content of the device list entry.
+     * Use this method to update content of the device list entry. Send back the version the entry was loaded with: when somebody saved the device in the meantime, the update is refused, so it cannot overwrite their changes.
      * Updates specific entry
      */
     async updateDeviceListEntryRaw(requestParameters: UpdateDeviceListEntryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeviceListEntry>> {
@@ -284,7 +284,7 @@ export class AmbulanceDeviceListApi extends runtime.BaseAPI {
     }
 
     /**
-     * Use this method to update content of the device list entry.
+     * Use this method to update content of the device list entry. Send back the version the entry was loaded with: when somebody saved the device in the meantime, the update is refused, so it cannot overwrite their changes.
      * Updates specific entry
      */
     async updateDeviceListEntry(requestParameters: UpdateDeviceListEntryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeviceListEntry> {
