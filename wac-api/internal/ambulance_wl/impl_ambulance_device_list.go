@@ -169,6 +169,9 @@ func atVersion(version int32) bson.D {
 // resolveDepartment replaces the device's department with the stored one, so devices only
 // refer to existing departments and carry their current name. It answers with an error and
 // returns false when that fails.
+// Known limit: the device is saved in a separate step, so a department deleted or renamed in
+// between leaves it with a missing department or the old name. A transaction would prevent
+// that, but needs MongoDB to run as a replica set.
 func (this *implAmbulanceDeviceListAPI) resolveDepartment(ctx *gin.Context, device *DeviceListEntry) bool {
 	department, err := this.Departments.FindDocument(ctx, device.Department.Code)
 	switch err {
