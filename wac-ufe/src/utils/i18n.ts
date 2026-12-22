@@ -5,6 +5,13 @@ function skPlural(count: number, one: string, few: string, many: string): string
   return count === 1 ? one : count >= 2 && count <= 4 ? few : many;
 }
 
+/** Floors are free text: whole numbers get a name, anything else is shown as entered. */
+function floorName(floor: string, ground: string, above: (n: string) => string, below: (n: string) => string): string {
+  if (!/^-?\d+$/.test(floor)) return floor;
+  if (Number(floor) === 0) return ground;
+  return floor.startsWith('-') ? below(floor.slice(1)) : above(floor);
+}
+
 const sk = {
   locale: 'sk-SK',
   common: {
@@ -199,10 +206,11 @@ const sk = {
     days: (days: number) => (days === 365 ? '1 roka' : `${days} dní`),
     overdue: 'Po termíne',
     never: 'zatiaľ nebol',
-    dueIn: (days: number) => (days <= 0 ? 'Dnes' : days === 1 ? 'Zajtra' : `O ${days} dní`),
+    dueIn: (days: number) =>
+      days <= 0 ? 'Dnes' : days === 1 ? 'Zajtra' : `O ${days} ${skPlural(days, 'deň', 'dni', 'dní')}`,
     lastService: 'Posledný servis',
     nextService: 'Ďalší servis',
-    interval: (days: number) => `každých ${days} dní`,
+    interval: (days: number) => skPlural(days, 'každý deň', `každé ${days} dni`, `každých ${days} dní`),
     empty: 'V tomto období nemá servis žiadne zariadenie.',
     loadFailed: 'Servisný plán sa nepodarilo načítať',
     view: 'Zobrazenie',
@@ -265,7 +273,13 @@ const sk = {
     floor: 'Poschodie',
     head: 'Prednosta',
     devices: (count: number) => `${count} ${skPlural(count, 'zariadenie', 'zariadenia', 'zariadení')}`,
-    floorLabel: (floor: string) => `${floor}. poschodie`,
+    floorLabel: (floor: string) =>
+      floorName(
+        floor,
+        'Prízemie',
+        n => `${n}. poschodie`,
+        n => `${n}. podzemné podlažie`,
+      ),
     titleNew: 'Nové oddelenie',
     titleEdit: 'Upraviť oddelenie',
     empty: 'Zatiaľ nie sú žiadne oddelenia',
@@ -296,7 +310,7 @@ const sk = {
       'Ctrl+K (na Macu ⌘K) otvorí vyhľadávanie stránok, zariadení a oddelení; odtiaľ sa dá prepnúť aj téma.',
       'Kalendár servisu sa ovláda klávesnicou: šípky menia deň, Home a End skočia na začiatok a koniec týždňa, Page Up a Page Down menia mesiac.',
       'Jazyk (SK/EN) a téma (podľa systému, svetlá, tmavá) sa prepínajú v hlavičke a prehliadač si ich zapamätá.',
-      'Aplikáciu sa dá nainštalovať z prehliadača (ikona inštalácie v paneli s adresou alebo Pridať na plochu); navštívené stránky potom fungujú aj offline.',
+      'Aplikácia sa dá nainštalovať z prehliadača (ikona inštalácie v paneli s adresou alebo Pridať na plochu); navštívené stránky potom fungujú aj offline.',
       'Bez prihlasovania: ide o ukážku a údaje sa každú noc o 3:30 obnovia, takže pokojne skúšajte pridávať, meniť aj mazať.',
     ],
     courseTitle: 'Predmet',
@@ -323,11 +337,11 @@ const sk = {
         'Frontend',
         'Stencil 4 (webové komponenty), Material Web, TypeScript, klient API generovaný z OpenAPI, PWA so service workerom',
       ],
-      ['API', 'Go 1.27, Gin 1.12, MongoDB Go driver 1.17, kostra servera generovaná z OpenAPI'],
+      ['API', 'Go 1.27, Gin 1.12, MongoDB Go driver 2.11, kostra servera generovaná z OpenAPI'],
       ['Databáza', 'MongoDB 9.0'],
       [
         'Prevádzka',
-        'Docker Compose, nginx 1.30, Cloudflare Tunnel, štruktúrované JSON logy, metriky pre Prometheus a OpenTelemetry',
+        'Docker Compose, nginx 1.31, Cloudflare Tunnel, štruktúrované JSON logy, metriky pre Prometheus a OpenTelemetry',
       ],
       ['V predmete', 'Kubernetes, Kustomize, Flux CD, Envoy Gateway'],
     ],
@@ -362,7 +376,7 @@ const en: Messages = {
     required: 'This field is required.',
   },
   shell: {
-    demoNotice: 'Demo: the data is restored to its original state every night at 3:30 (CET).',
+    demoNotice: 'Demo: the data is restored to its original state every night at 3:30 (Bratislava time).',
     mainNav: 'Main navigation',
     home: 'Home',
     devices: 'Devices',
@@ -546,7 +560,7 @@ const en: Messages = {
     dueIn: (days: number) => (days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`),
     lastService: 'Last service',
     nextService: 'Next service',
-    interval: (days: number) => `every ${days} days`,
+    interval: (days: number) => (days === 1 ? 'every day' : `every ${days} days`),
     empty: 'No device is due for service in this period.',
     loadFailed: 'Could not load the service plan',
     view: 'View',
@@ -608,7 +622,13 @@ const en: Messages = {
     floor: 'Floor',
     head: 'Head of department',
     devices: (count: number) => `${count} ${count === 1 ? 'device' : 'devices'}`,
-    floorLabel: (floor: string) => `Floor ${floor}`,
+    floorLabel: (floor: string) =>
+      floorName(
+        floor,
+        'Ground floor',
+        n => `Floor ${n}`,
+        n => `Basement ${n}`,
+      ),
     titleNew: 'New department',
     titleEdit: 'Edit department',
     empty: 'No departments yet',
@@ -666,11 +686,11 @@ const en: Messages = {
         'Frontend',
         'Stencil 4 (web components), Material Web, TypeScript, API client generated from OpenAPI, PWA with a service worker',
       ],
-      ['API', 'Go 1.27, Gin 1.12, MongoDB Go driver 1.17, server stubs generated from OpenAPI'],
+      ['API', 'Go 1.27, Gin 1.12, MongoDB Go driver 2.11, server stubs generated from OpenAPI'],
       ['Database', 'MongoDB 9.0'],
       [
         'Operations',
-        'Docker Compose, nginx 1.30, Cloudflare Tunnel, structured JSON logs, Prometheus metrics and OpenTelemetry',
+        'Docker Compose, nginx 1.31, Cloudflare Tunnel, structured JSON logs, Prometheus metrics and OpenTelemetry',
       ],
       ['In the course', 'Kubernetes, Kustomize, Flux CD, Envoy Gateway'],
     ],
