@@ -1,7 +1,8 @@
 import { t } from './i18n';
 
-export function format(first: string, middle: string, last: string): string {
-  return (first || '') + (middle ? ` ${middle}` : '') + (last ? ` ${last}` : '');
+/** A random id for a new device or log entry. */
+export function newId(): string {
+  return Math.random().toString(36).slice(2, 11);
 }
 
 /** The page a path belongs to: a log entry opens inside its device's page. */

@@ -1,6 +1,7 @@
 import { Component, Event, EventEmitter, Host, Prop, State, h } from '@stencil/core';
 import { Fault } from '../../api/ambulance-wl';
 import { apiClients, apiError } from '../../utils/api';
+import { ErrorBanner } from '../../utils/error-page';
 import { formatDateTime, t } from '../../utils/i18n';
 import { validateOnBlur } from '../../utils/utils';
 
@@ -180,12 +181,7 @@ export class HarkapAmbulanceDeviceFaults {
             {m.cannotBeUsed}
           </label>,
         ]}
-        {this.actionError && (
-          <div class="banner" role="alert">
-            <md-icon aria-hidden="true">error</md-icon>
-            <span>{this.actionError}</span>
-          </div>
-        )}
+        <ErrorBanner message={this.actionError} />
         <div class="steps">
           <md-filled-button
             class="submit"

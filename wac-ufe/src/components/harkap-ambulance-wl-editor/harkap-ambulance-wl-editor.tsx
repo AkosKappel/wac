@@ -1,13 +1,13 @@
 import { Component, Host, Prop, State, h, EventEmitter, Event } from '@stencil/core';
 import { Department, DeviceListEntry, Fault } from '../../api/ambulance-wl';
-import { apiClients, apiError } from '../../utils/api';
-import { ErrorPage } from '../../utils/error-page';
+import { apiClients, apiError, ApiError, loadError } from '../../utils/api';
+import { ErrorBanner, ErrorPage } from '../../utils/error-page';
 import { ConfirmDialog } from '../../utils/confirm-dialog';
 import { FaultBadge, ServiceBadge, WarrantyBadge } from '../../utils/warranty-badge';
 import { deviceDifferences } from '../../utils/device-diff';
 import { formatDate, formatDateTime, t } from '../../utils/i18n';
 import { nextService } from '../../utils/service';
-import { hrefTo, navigateTo, watchRelativePath, validateOnBlur } from '../../utils/utils';
+import { hrefTo, navigateTo, newId, validateOnBlur, watchRelativePath } from '../../utils/utils';
 
 @Component({
   tag: 'harkap-ambulance-wl-editor',
@@ -20,8 +20,7 @@ export class HarkapAmbulanceWlEditor {
   @Prop() basePath: string = '';
   @Prop() apiBase: string;
   @State() entry: DeviceListEntry;
-  @State() errorMessage: string;
-  @State() errorStatus: number;
+  @State() loadError: ApiError;
   @State() isValid: boolean;
   @State() actionError: string;
   @State() busy = false;
@@ -44,10 +43,8 @@ export class HarkapAmbulanceWlEditor {
     if (this.entryId === '@new') {
       this.isValid = false;
 
-      const uniqueId = () => Math.random().toString(36).substr(2, 9);
-
       this.entry = {
-        id: uniqueId(),
+        id: newId(),
         name: '',
         deviceId: '',
         warrantyUntil: new Date().toISOString(),
@@ -68,9 +65,7 @@ export class HarkapAmbulanceWlEditor {
       this.isValid = true;
       this.makeQrCode();
     } catch (err) {
-      const { status, message } = await apiError(err);
-      this.errorStatus = status;
-      this.errorMessage = `${t().editor.loadFailed}: ${message}`;
+      this.loadError = await loadError(t().editor.loadFailed, err);
     }
 
     return undefined;
@@ -139,14 +134,10 @@ export class HarkapAmbulanceWlEditor {
     const m = t().editor;
     const common = t().common;
 
-    if (this.errorMessage) {
+    if (this.loadError) {
       return (
         <Host>
-          <ErrorPage
-            status={this.errorStatus}
-            message={this.errorMessage}
-            onBack={() => this.editorClosed.emit('cancel')}
-          />
+          <ErrorPage {...this.loadError} onBack={() => this.editorClosed.emit('cancel')} />
         </Host>
       );
     }
@@ -298,12 +289,7 @@ export class HarkapAmbulanceWlEditor {
 
           {this.conflict && this.conflictBanner()}
 
-          {this.actionError && (
-            <div class="banner" role="alert">
-              <md-icon aria-hidden="true">error</md-icon>
-              <span>{this.actionError}</span>
-            </div>
-          )}
+          <ErrorBanner message={this.actionError} />
 
           <div class="actions">
             <md-text-button

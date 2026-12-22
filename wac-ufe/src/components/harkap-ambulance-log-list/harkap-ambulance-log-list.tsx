@@ -1,6 +1,6 @@
 import { Component, Event, Host, Prop, EventEmitter, State, h } from '@stencil/core';
 import { DeviceLog, LogType } from '../../api/ambulance-wl';
-import { apiClients, apiError } from '../../utils/api';
+import { apiClients, ApiError, loadError } from '../../utils/api';
 import { ErrorPage, SkeletonRows } from '../../utils/error-page';
 import { formatDateTime, t } from '../../utils/i18n';
 import { LOG_TYPES, LOG_TYPE_ICONS } from '../../utils/service';
@@ -12,8 +12,7 @@ import { LOG_TYPES, LOG_TYPE_ICONS } from '../../utils/service';
 })
 export class HarkapAmbulanceLogList {
   @Event({ eventName: 'log-clicked' }) logClicked: EventEmitter<string>;
-  @State() errorMessage: string;
-  @State() errorStatus: number;
+  @State() loadError: ApiError;
   @Prop() apiBase: string;
   @Prop() deviceId: string;
 
@@ -24,9 +23,7 @@ export class HarkapAmbulanceLogList {
     try {
       return (await apiClients(this.apiBase).logs.getDeviceLogs({ entryId: this.deviceId })) ?? [];
     } catch (err) {
-      const { status, message } = await apiError(err);
-      this.errorStatus = status;
-      this.errorMessage = `${t().logList.loadFailed}: ${message}`;
+      this.loadError = await loadError(t().logList.loadFailed, err);
       return [];
     }
   }
@@ -43,8 +40,8 @@ export class HarkapAmbulanceLogList {
     const m = t().logList;
     return (
       <Host>
-        {this.errorMessage ? (
-          <ErrorPage status={this.errorStatus} message={this.errorMessage} />
+        {this.loadError ? (
+          <ErrorPage {...this.loadError} />
         ) : (
           <div class="container">
             <div class="toolbar">

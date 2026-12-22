@@ -1,6 +1,6 @@
 import { Component, Host, Prop, State, h } from '@stencil/core';
 import { FaultItem } from '../../api/ambulance-wl';
-import { apiClients, apiError } from '../../utils/api';
+import { apiClients, ApiError, loadError } from '../../utils/api';
 import { ErrorPage, SkeletonRows } from '../../utils/error-page';
 import { formatDateTime, t } from '../../utils/i18n';
 import { hrefTo } from '../../utils/utils';
@@ -16,8 +16,7 @@ export class HarkapAmbulanceFaults {
   @Prop() basePath: string = '';
   @State() repaired = false;
   @State() items: FaultItem[];
-  @State() errorMessage: string;
-  @State() errorStatus: number;
+  @State() loadError: ApiError;
 
   componentWillLoad() {
     this.load();
@@ -33,9 +32,7 @@ export class HarkapAmbulanceFaults {
         this.items = items;
       }
     } catch (err) {
-      const { status, message } = await apiError(err);
-      this.errorStatus = status;
-      this.errorMessage = `${t().faults.loadFailed}: ${message}`;
+      this.loadError = await loadError(t().faults.loadFailed, err);
     }
   }
 
@@ -48,10 +45,10 @@ export class HarkapAmbulanceFaults {
 
   render() {
     const m = t().faults;
-    if (this.errorMessage) {
+    if (this.loadError) {
       return (
         <Host>
-          <ErrorPage status={this.errorStatus} message={this.errorMessage} />
+          <ErrorPage {...this.loadError} />
         </Host>
       );
     }

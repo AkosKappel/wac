@@ -39,6 +39,15 @@ export const ErrorPage: FunctionalComponent<ErrorPageProps> = ({ status, message
   );
 };
 
+/** Why an action failed, above the buttons that started it; nothing without a message. */
+export const ErrorBanner: FunctionalComponent<{ message?: string }> = ({ message }) =>
+  message ? (
+    <div class="banner" role="alert">
+      <md-icon aria-hidden="true">error</md-icon>
+      <span>{message}</span>
+    </div>
+  ) : null;
+
 /** Placeholder rows shown while a list is loading. */
 export const SkeletonRows: FunctionalComponent<{ count?: number }> = ({ count = 3 }) =>
   Array.from({ length: count }, () => (

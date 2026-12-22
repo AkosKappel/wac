@@ -1,6 +1,6 @@
 import { Component, Element, Host, Prop, State, h } from '@stencil/core';
 import { MaintenanceItem } from '../../api/ambulance-wl';
-import { apiClients, apiError } from '../../utils/api';
+import { apiClients, ApiError, loadError } from '../../utils/api';
 import { addDays, dayKey, monthWeeks, weekdayIndex } from '../../utils/calendar';
 import { downloadText } from '../../utils/csv';
 import { ErrorPage, SkeletonRows } from '../../utils/error-page';
@@ -47,8 +47,7 @@ export class HarkapAmbulanceMaintenance {
   @State() days = PERIODS[0];
   @State() selected = new Date();
   @State() items: MaintenanceItem[];
-  @State() errorMessage: string;
-  @State() errorStatus: number;
+  @State() loadError: ApiError;
 
   private focusSelected = false;
 
@@ -69,9 +68,7 @@ export class HarkapAmbulanceMaintenance {
       const days = this.view === 'calendar' ? CALENDAR_DAYS : this.days;
       this.items = await apiClients(this.apiBase).maintenance.getMaintenanceDue({ days });
     } catch (err) {
-      const { status, message } = await apiError(err);
-      this.errorStatus = status;
-      this.errorMessage = `${t().maintenance.loadFailed}: ${message}`;
+      this.loadError = await loadError(t().maintenance.loadFailed, err);
     }
   }
 
@@ -129,10 +126,10 @@ export class HarkapAmbulanceMaintenance {
 
   render() {
     const m = t().maintenance;
-    if (this.errorMessage) {
+    if (this.loadError) {
       return (
         <Host>
-          <ErrorPage status={this.errorStatus} message={this.errorMessage} />
+          <ErrorPage {...this.loadError} />
         </Host>
       );
     }

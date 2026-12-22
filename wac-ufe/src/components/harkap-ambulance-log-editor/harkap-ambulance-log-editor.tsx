@@ -1,11 +1,11 @@
 import { Component, Host, Prop, State, h, EventEmitter, Event } from '@stencil/core';
 import { DeviceLog, LogType } from '../../api/ambulance-wl';
-import { apiClients, apiError } from '../../utils/api';
-import { ErrorPage } from '../../utils/error-page';
+import { apiClients, apiError, ApiError, loadError } from '../../utils/api';
+import { ErrorBanner, ErrorPage } from '../../utils/error-page';
 import { ConfirmDialog } from '../../utils/confirm-dialog';
 import { t } from '../../utils/i18n';
 import { LOG_TYPES, LOG_TYPE_ICONS } from '../../utils/service';
-import { toLocalDateTimeInput, validateOnBlur } from '../../utils/utils';
+import { newId, toLocalDateTimeInput, validateOnBlur } from '../../utils/utils';
 
 @Component({
   tag: 'harkap-ambulance-log-editor',
@@ -17,8 +17,7 @@ export class HarkapAmbulanceLogEditor {
   @Prop() entryId: string;
   @Prop() apiBase: string;
   @State() log: DeviceLog;
-  @State() errorMessage: string;
-  @State() errorStatus: number;
+  @State() loadError: ApiError;
   @State() isValid: boolean;
   @State() actionError: string;
   @State() busy = false;
@@ -27,10 +26,8 @@ export class HarkapAmbulanceLogEditor {
   private async getDeviceLogAsync(): Promise<DeviceLog> {
     if (this.logId === '@new') {
       this.isValid = false;
-      const uniqueId = () => Math.random().toString(36).substr(2, 9);
-
       this.log = {
-        id: uniqueId(),
+        id: newId(),
         deviceId: '',
         createdAt: new Date().toISOString(),
         text: '',
@@ -49,9 +46,7 @@ export class HarkapAmbulanceLogEditor {
       this.log = await apiClients(this.apiBase).logs.getDeviceLog({ entryId: this.entryId, logId: this.logId });
       this.isValid = true;
     } catch (err) {
-      const { status, message } = await apiError(err);
-      this.errorStatus = status;
-      this.errorMessage = `${t().logEditor.loadFailed}: ${message}`;
+      this.loadError = await loadError(t().logEditor.loadFailed, err);
     }
 
     return undefined;
@@ -64,14 +59,10 @@ export class HarkapAmbulanceLogEditor {
   @Event({ eventName: 'log-closed' }) logClosed: EventEmitter<string>;
 
   render() {
-    if (this.errorMessage) {
+    if (this.loadError) {
       return (
         <Host>
-          <ErrorPage
-            status={this.errorStatus}
-            message={this.errorMessage}
-            onBack={() => this.logClosed.emit('cancel')}
-          />
+          <ErrorPage {...this.loadError} onBack={() => this.logClosed.emit('cancel')} />
         </Host>
       );
     }
@@ -135,12 +126,7 @@ export class HarkapAmbulanceLogEditor {
           </form>
         )}
 
-        {this.actionError && (
-          <div class="banner" role="alert">
-            <md-icon aria-hidden="true">error</md-icon>
-            <span>{this.actionError}</span>
-          </div>
-        )}
+        <ErrorBanner message={this.actionError} />
 
         <div class="actions">
           <md-text-button

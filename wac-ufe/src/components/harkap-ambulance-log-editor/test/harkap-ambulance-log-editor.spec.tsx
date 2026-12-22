@@ -37,7 +37,7 @@ describe('harkap-ambulance-log-editor', () => {
       components: [HarkapAmbulanceLogEditor],
       html: `<harkap-ambulance-log-editor></harkap-ambulance-log-editor>`,
     });
-    page.rootInstance.errorMessage = 'Cannot retrieve log data: Network Error';
+    page.rootInstance.loadError = { message: 'Cannot retrieve log data: Network Error' };
     await page.waitForChanges();
 
     expect(page.root.shadowRoot.querySelector('.error').textContent).toContain('Network Error');

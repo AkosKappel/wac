@@ -1,8 +1,8 @@
 import { Component, Host, Prop, State, h } from '@stencil/core';
 import { Department } from '../../api/ambulance-wl';
-import { apiClients, apiError } from '../../utils/api';
+import { apiClients, apiError, ApiError, loadError } from '../../utils/api';
 import { ConfirmDialog } from '../../utils/confirm-dialog';
-import { ErrorPage, SkeletonRows } from '../../utils/error-page';
+import { ErrorBanner, ErrorPage, SkeletonRows } from '../../utils/error-page';
 import { t } from '../../utils/i18n';
 import { hrefTo, validateOnBlur } from '../../utils/utils';
 
@@ -17,8 +17,7 @@ export class HarkapAmbulanceDepartments {
   @State() departments: Department[];
   /** devices per department code, from the statistics */
   @State() deviceCounts: Record<string, number> = {};
-  @State() errorMessage: string;
-  @State() errorStatus: number;
+  @State() loadError: ApiError;
   /** the department in the form dialog; isNew when it is not stored yet */
   @State() editing: Department & { isNew?: boolean };
   @State() deleting: Department;
@@ -36,9 +35,7 @@ export class HarkapAmbulanceDepartments {
       this.departments = departments ?? [];
       this.deviceCounts = Object.fromEntries(stats.departments.map(d => [d.code, d.count]));
     } catch (err) {
-      const { status, message } = await apiError(err);
-      this.errorStatus = status;
-      this.errorMessage = `${t().departments.loadFailed}: ${message}`;
+      this.loadError = await loadError(t().departments.loadFailed, err);
     }
   }
 
@@ -95,10 +92,10 @@ export class HarkapAmbulanceDepartments {
 
   render() {
     const m = t().departments;
-    if (this.errorMessage) {
+    if (this.loadError) {
       return (
         <Host>
-          <ErrorPage status={this.errorStatus} message={this.errorMessage} />
+          <ErrorPage {...this.loadError} />
         </Host>
       );
     }
@@ -121,12 +118,7 @@ export class HarkapAmbulanceDepartments {
             </md-filled-button>
           </header>
 
-          {this.actionError && !this.editing && (
-            <div class="banner" role="alert">
-              <md-icon aria-hidden="true">error</md-icon>
-              <span>{this.actionError}</span>
-            </div>
-          )}
+          {!this.editing && <ErrorBanner message={this.actionError} />}
 
           {!this.departments ? (
             <div class="card">
@@ -197,12 +189,7 @@ export class HarkapAmbulanceDepartments {
               {this.field('name', m.name, { required: true, maxLength: 100 })}
               {this.field('floor', m.floor, { maxLength: 20 })}
               {this.field('head', m.head, { maxLength: 100 })}
-              {this.actionError && (
-                <div class="banner" role="alert">
-                  <md-icon aria-hidden="true">error</md-icon>
-                  <span>{this.actionError}</span>
-                </div>
-              )}
+              <ErrorBanner message={this.actionError} />
             </form>
           )}
           <div slot="actions">

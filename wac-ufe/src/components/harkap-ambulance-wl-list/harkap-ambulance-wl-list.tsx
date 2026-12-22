@@ -1,6 +1,6 @@
 import { Component, Event, EventEmitter, Host, Prop, State, h } from '@stencil/core';
 import { Department, DeviceListEntry } from '../../api/ambulance-wl';
-import { apiClients, apiError } from '../../utils/api';
+import { apiClients, ApiError, loadError } from '../../utils/api';
 import { downloadText, toCsv } from '../../utils/csv';
 import { DeviceQuery, applyQuery, parseQuery, toSearch } from '../../utils/device-query';
 import { ErrorPage, SkeletonRows } from '../../utils/error-page';
@@ -15,8 +15,7 @@ import { FaultBadge, ServiceBadge, WarrantyBadge } from '../../utils/warranty-ba
 export class HarkapAmbulanceWlList {
   @Event({ eventName: 'entry-clicked' }) entryClicked: EventEmitter<string>;
   @Prop() apiBase: string;
-  @State() errorMessage: string;
-  @State() errorStatus: number;
+  @State() loadError: ApiError;
   @State() query: DeviceQuery = parseQuery(location.search);
 
   @State() devices: DeviceListEntry[];
@@ -25,9 +24,7 @@ export class HarkapAmbulanceWlList {
     try {
       return (await apiClients(this.apiBase).devices.getDeviceListEntries()) ?? [];
     } catch (err) {
-      const { status, message } = await apiError(err);
-      this.errorStatus = status;
-      this.errorMessage = `${t().list.loadFailed}: ${message}`;
+      this.loadError = await loadError(t().list.loadFailed, err);
       return [];
     }
   }
@@ -89,9 +86,9 @@ export class HarkapAmbulanceWlList {
     const selectValue = (ev: Event) => (ev.target as HTMLSelectElement).value;
     return (
       <Host>
-        {this.errorMessage ? (
+        {this.loadError ? (
           <div class="container">
-            <ErrorPage status={this.errorStatus} message={this.errorMessage} />
+            <ErrorPage {...this.loadError} />
           </div>
         ) : (
           <div class="container">

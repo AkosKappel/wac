@@ -43,7 +43,7 @@ describe('harkap-ambulance-log-list', () => {
       components: [HarkapAmbulanceLogList],
       html: `<harkap-ambulance-log-list></harkap-ambulance-log-list>`,
     });
-    page.rootInstance.errorMessage = 'Cannot retrieve list of logs: Network Error';
+    page.rootInstance.loadError = { message: 'Cannot retrieve list of logs: Network Error' };
     await page.waitForChanges();
 
     expect(page.root.shadowRoot.querySelector('.error').textContent).toContain('Network Error');

@@ -45,7 +45,7 @@ describe('harkap-ambulance-wl-list', () => {
       components: [HarkapAmbulanceWlList],
       html: `<harkap-ambulance-wl-list></harkap-ambulance-wl-list>`,
     });
-    page.rootInstance.errorMessage = 'Cannot retrieve list of devices: Network Error';
+    page.rootInstance.loadError = { message: 'Cannot retrieve list of devices: Network Error' };
     await page.waitForChanges();
 
     expect(page.root.shadowRoot.querySelector('.error').textContent).toBe(
