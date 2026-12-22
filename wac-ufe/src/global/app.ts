@@ -9,6 +9,7 @@ import '@material/web/button/text-button';
 import '@material/web/button/outlined-button';
 import '@material/web/iconbutton/icon-button';
 import '@material/web/dialog/dialog';
+import '@material/web/checkbox/checkbox';
 
 // Stencil runs this once on load; the imports above register the Material components.
 // The service worker makes the app installable and usable offline; not on the dev server

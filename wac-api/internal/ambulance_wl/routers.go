@@ -32,6 +32,11 @@ func AddRoutes(engine *gin.Engine, deps Dependencies) {
 	}
 
 	{
+		api := newAmbulanceFaultsAPI(deps)
+		api.addRoutes(group)
+	}
+
+	{
 		api := newAmbulanceMaintenanceAPI(deps)
 		api.addRoutes(group)
 	}

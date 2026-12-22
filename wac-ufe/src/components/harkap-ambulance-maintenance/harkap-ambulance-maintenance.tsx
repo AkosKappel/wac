@@ -36,7 +36,7 @@ const KEY_MOVES: Record<string, (day: Date) => number> = {
 
 @Component({
   tag: 'harkap-ambulance-maintenance',
-  styleUrls: ['harkap-ambulance-maintenance.css', '../../utils/shared.css'],
+  styleUrls: ['../../utils/items.css', 'harkap-ambulance-maintenance.css', '../../utils/shared.css'],
   shadow: true,
 })
 export class HarkapAmbulanceMaintenance {

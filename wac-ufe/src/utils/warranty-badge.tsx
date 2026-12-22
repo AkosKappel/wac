@@ -11,6 +11,18 @@ export const WarrantyBadge: FunctionalComponent<{ until: string }> = ({ until })
   return <span class={`badge ${status}`}>{label}</span>;
 };
 
+/** Open faults of a device: red when one takes it out of service; nothing without open faults. */
+export const FaultBadge: FunctionalComponent<{ device: Pick<DeviceListEntry, 'faults'> }> = ({ device }) => {
+  const open = (device.faults ?? []).filter(fault => fault.status !== 'repaired');
+  if (!open.length) return null;
+  const outOfService = open.some(fault => fault.outOfService);
+  return (
+    <span class={`badge ${outOfService ? 'expired' : 'expiring'}`}>
+      {outOfService ? t().faults.outOfService : t().faults.open}
+    </span>
+  );
+};
+
 /** Service state for devices with a plan; nothing while the next service is far away. */
 export const ServiceBadge: FunctionalComponent<{
   device: Pick<DeviceListEntry, 'serviceIntervalDays' | 'lastServiceAt'>;

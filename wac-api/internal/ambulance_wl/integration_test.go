@@ -206,6 +206,66 @@ func TestIntegration(t *testing.T) {
 		expect(t, call(engine, "POST", devices+"/d1/logs", `{"text": "x", "deviceId": "", "type": "party"}`), http.StatusBadRequest)
 	})
 
+	t.Run("a fault is reported, assigned, repaired and logged", func(t *testing.T) {
+		const faults = devices + "/d1/faults"
+		listed := func(query string) []FaultItem {
+			r := call(engine, "GET", "/api/faults"+query, "")
+			expect(t, r, http.StatusOK)
+			var items []FaultItem
+			json.Unmarshal(r.Body.Bytes(), &items)
+			return items
+		}
+		report := func(body string) Fault {
+			r := call(engine, "POST", faults, body)
+			expect(t, r, http.StatusCreated)
+			var fault Fault
+			json.Unmarshal(r.Body.Bytes(), &fault)
+			return fault
+		}
+		logCount := func() int {
+			var logs []DeviceLog
+			json.Unmarshal(call(engine, "GET", devices+"/d1/logs", "").Body.Bytes(), &logs)
+			return len(logs)
+		}
+
+		expect(t, call(engine, "POST", faults, `{"description": " "}`), http.StatusBadRequest)
+		expect(t, call(engine, "POST", devices+"/missing/faults", `{"description": "x"}`), http.StatusNotFound)
+		minor := report(`{"description": "Loose cable"}`)
+		dead := report(`{"description": "No display", "outOfService": true, "reportedBy": "Jana"}`)
+		if open := listed(""); len(open) != 2 || open[0].Fault.Id != dead.Id || open[0].EntryId != "d1" {
+			t.Fatalf("want both faults, the device out of service first: %+v", open)
+		}
+
+		logs := logCount()
+		assign, repair := faults+"/"+dead.Id+"/assignment", faults+"/"+dead.Id+"/repair"
+		expect(t, call(engine, "POST", repair, `{"text": "too early"}`), http.StatusConflict)
+		expect(t, call(engine, "PUT", assign, `{"assignee": ""}`), http.StatusBadRequest)
+		expect(t, call(engine, "PUT", assign, `{"assignee": "Peter"}`), http.StatusOK)
+		expect(t, call(engine, "PUT", assign, `{"assignee": "Eva"}`), http.StatusOK)
+		expect(t, call(engine, "PUT", faults+"/missing/assignment", `{"assignee": "Eva"}`), http.StatusNotFound)
+		r := call(engine, "POST", repair, `{"text": "New power supply"}`)
+		expect(t, r, http.StatusOK)
+		var repaired Fault
+		json.Unmarshal(r.Body.Bytes(), &repaired)
+		if repaired.Status != REPAIRED || repaired.Assignee != "Eva" || repaired.RepairedAt.IsZero() {
+			t.Errorf("unexpected repaired fault: %+v", repaired)
+		}
+		// a second click neither repairs nor logs again
+		expect(t, call(engine, "POST", repair, `{"text": "again"}`), http.StatusConflict)
+		expect(t, call(engine, "PUT", assign, `{"assignee": "Late"}`), http.StatusConflict)
+		if got := logCount(); got != logs+1 {
+			t.Errorf("%d new log entries, want 1", got-logs)
+		}
+
+		if open := listed(""); len(open) != 1 || open[0].Fault.Id != minor.Id {
+			t.Errorf("open faults after the repair: %+v", open)
+		}
+		if closed := listed("?repaired=true"); len(closed) != 1 || closed[0].Fault.Repair != "New power supply" {
+			t.Errorf("repaired faults: %+v", closed)
+		}
+		expect(t, call(engine, "GET", "/api/faults?repaired=maybe", ""), http.StatusBadRequest)
+	})
+
 	t.Run("stats", func(t *testing.T) {
 		r := call(engine, "GET", "/api/stats", "")
 		expect(t, r, http.StatusOK)

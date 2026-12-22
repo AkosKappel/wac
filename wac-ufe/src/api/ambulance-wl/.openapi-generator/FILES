@@ -2,6 +2,7 @@
 apis/AmbulanceDepartmentsApi.ts
 apis/AmbulanceDeviceListApi.ts
 apis/AmbulanceDeviceLogListApi.ts
+apis/AmbulanceFaultsApi.ts
 apis/AmbulanceMaintenanceApi.ts
 apis/AmbulanceStatsApi.ts
 apis/index.ts

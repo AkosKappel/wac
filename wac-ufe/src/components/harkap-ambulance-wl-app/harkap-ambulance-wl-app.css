@@ -206,7 +206,7 @@ a:focus-visible {
   .app-header {
     padding: 10px 16px;
   }
-  /* five links do not fit a phone: the row scrolls sideways instead of widening the page */
+  /* the links do not fit a phone: the row scrolls sideways instead of widening the page */
   .app-nav {
     order: 1;
     width: 100%;

@@ -13,6 +13,22 @@ const device = {
   serviceIntervalDays: 365,
   lastServiceAt: '2026-01-01T10:00:00Z',
   logList: [{ id: 'log-1', deviceId: 'ekg-1', text: 'Purchase', type: 'purchase', createdAt: '2026-01-01T10:00:00Z' }],
+  faults: [
+    {
+      id: 'f-1',
+      description: 'No display',
+      status: 'reported',
+      outOfService: true,
+      reportedAt: '2026-02-01T10:00:00Z',
+    },
+    {
+      id: 'f-2',
+      description: 'Loose cable',
+      status: 'assigned',
+      assignee: 'Peter',
+      reportedAt: '2026-02-01T10:00:00Z',
+    },
+  ],
   history: [{ changedAt: '2026-02-01T10:00:00Z', changes: [{ field: 'price', from: '1000', to: '1200' }] }],
 };
 
@@ -50,6 +66,10 @@ function stubApi(page: E2EPage) {
         if (url.includes('/maintenance')) return json(due);
         if (url.includes('/departments')) return json([{ ...sample.department, floor: '2', head: 'MUDr. Ján Novák' }]);
         if (url.includes('/logs')) return json(sample.logList);
+        if (url.includes('/faults')) {
+          const { id: entryId, name, deviceId, department, faults } = sample;
+          return json(faults.map(fault => ({ entryId, name, deviceId, department, fault })));
+        }
         if (/\/entries\/[^/]+$/.test(url)) return json(sample);
         return json([sample]);
       };
@@ -106,6 +126,7 @@ describe('accessibility', () => {
     ],
     ['about page', '<harkap-ambulance-about></harkap-ambulance-about>'],
     ['departments page', '<harkap-ambulance-departments api-base="/api"></harkap-ambulance-departments>'],
+    ['faults page', '<harkap-ambulance-faults api-base="/api"></harkap-ambulance-faults>'],
     ['service plan (calendar)', '<harkap-ambulance-maintenance api-base="/api"></harkap-ambulance-maintenance>'],
   ])('%s has no WCAG A/AA violations', async (_, html) => {
     const page = await render(html);
@@ -133,6 +154,18 @@ describe('accessibility', () => {
     await buttons[1].click();
     await page.waitForChanges();
     expect(await page.find('harkap-ambulance-maintenance >>> .items .item')).not.toBeNull();
+    expect(await violations(page)).toEqual([]);
+  });
+
+  it('fault report form has no WCAG A/AA violations', async () => {
+    const page = await render(
+      '<harkap-ambulance-wl-editor api-base="/api" entry-id="ekg-1"></harkap-ambulance-wl-editor>',
+    );
+    await (await page.find('harkap-ambulance-wl-editor >>> harkap-ambulance-device-faults >>> #report')).click();
+    await page.waitForChanges();
+    expect(
+      await page.find('harkap-ambulance-wl-editor >>> harkap-ambulance-device-faults >>> md-checkbox'),
+    ).not.toBeNull();
     expect(await violations(page)).toEqual([]);
   });
 

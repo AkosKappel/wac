@@ -5,6 +5,8 @@
  * It contains typing information for all components that exist in this project.
  */
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
+import { Fault } from "./api/ambulance-wl";
+export { Fault } from "./api/ambulance-wl";
 export namespace Components {
     interface HarkapAmbulanceAbout {
     }
@@ -20,6 +22,27 @@ export namespace Components {
         "basePath": string;
     }
     interface HarkapAmbulanceDepartments {
+        "apiBase": string;
+        /**
+          * @default ''
+         */
+        "basePath": string;
+    }
+    /**
+     * Faults of one device, from the report over the assignment to the repair.
+     */
+    interface HarkapAmbulanceDeviceFaults {
+        "apiBase": string;
+        "entryId": string;
+        /**
+          * @default []
+         */
+        "faults": Fault[];
+    }
+    /**
+     * Open or repaired faults of all devices, each linking to its device.
+     */
+    interface HarkapAmbulanceFaults {
         "apiBase": string;
         /**
           * @default ''
@@ -68,6 +91,10 @@ export namespace Components {
         "apiBase": string;
     }
 }
+export interface HarkapAmbulanceDeviceFaultsCustomEvent<T> extends CustomEvent<T> {
+    detail: T;
+    target: HTMLHarkapAmbulanceDeviceFaultsElement;
+}
 export interface HarkapAmbulanceLogEditorCustomEvent<T> extends CustomEvent<T> {
     detail: T;
     target: HTMLHarkapAmbulanceLogEditorElement;
@@ -106,6 +133,35 @@ declare global {
     var HTMLHarkapAmbulanceDepartmentsElement: {
         prototype: HTMLHarkapAmbulanceDepartmentsElement;
         new (): HTMLHarkapAmbulanceDepartmentsElement;
+    };
+    interface HTMLHarkapAmbulanceDeviceFaultsElementEventMap {
+        "fault-changed": Fault;
+    }
+    /**
+     * Faults of one device, from the report over the assignment to the repair.
+     */
+    interface HTMLHarkapAmbulanceDeviceFaultsElement extends Components.HarkapAmbulanceDeviceFaults, HTMLStencilElement {
+        addEventListener<K extends keyof HTMLHarkapAmbulanceDeviceFaultsElementEventMap>(type: K, listener: (this: HTMLHarkapAmbulanceDeviceFaultsElement, ev: HarkapAmbulanceDeviceFaultsCustomEvent<HTMLHarkapAmbulanceDeviceFaultsElementEventMap[K]>) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | AddEventListenerOptions): void;
+        addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLHarkapAmbulanceDeviceFaultsElementEventMap>(type: K, listener: (this: HTMLHarkapAmbulanceDeviceFaultsElement, ev: HarkapAmbulanceDeviceFaultsCustomEvent<HTMLHarkapAmbulanceDeviceFaultsElementEventMap[K]>) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof DocumentEventMap>(type: K, listener: (this: Document, ev: DocumentEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener<K extends keyof HTMLElementEventMap>(type: K, listener: (this: HTMLElement, ev: HTMLElementEventMap[K]) => any, options?: boolean | EventListenerOptions): void;
+        removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+    }
+    var HTMLHarkapAmbulanceDeviceFaultsElement: {
+        prototype: HTMLHarkapAmbulanceDeviceFaultsElement;
+        new (): HTMLHarkapAmbulanceDeviceFaultsElement;
+    };
+    /**
+     * Open or repaired faults of all devices, each linking to its device.
+     */
+    interface HTMLHarkapAmbulanceFaultsElement extends Components.HarkapAmbulanceFaults, HTMLStencilElement {
+    }
+    var HTMLHarkapAmbulanceFaultsElement: {
+        prototype: HTMLHarkapAmbulanceFaultsElement;
+        new (): HTMLHarkapAmbulanceFaultsElement;
     };
     interface HTMLHarkapAmbulanceHomeElement extends Components.HarkapAmbulanceHome, HTMLStencilElement {
     }
@@ -197,6 +253,8 @@ declare global {
         "harkap-ambulance-about": HTMLHarkapAmbulanceAboutElement;
         "harkap-ambulance-command-palette": HTMLHarkapAmbulanceCommandPaletteElement;
         "harkap-ambulance-departments": HTMLHarkapAmbulanceDepartmentsElement;
+        "harkap-ambulance-device-faults": HTMLHarkapAmbulanceDeviceFaultsElement;
+        "harkap-ambulance-faults": HTMLHarkapAmbulanceFaultsElement;
         "harkap-ambulance-home": HTMLHarkapAmbulanceHomeElement;
         "harkap-ambulance-log-editor": HTMLHarkapAmbulanceLogEditorElement;
         "harkap-ambulance-log-list": HTMLHarkapAmbulanceLogListElement;
@@ -221,6 +279,31 @@ declare namespace LocalJSX {
         "basePath"?: string;
     }
     interface HarkapAmbulanceDepartments {
+        "apiBase"?: string;
+        /**
+          * @default ''
+         */
+        "basePath"?: string;
+    }
+    /**
+     * Faults of one device, from the report over the assignment to the repair.
+     */
+    interface HarkapAmbulanceDeviceFaults {
+        "apiBase"?: string;
+        "entryId"?: string;
+        /**
+          * @default []
+         */
+        "faults"?: Fault[];
+        /**
+          * a reported, assigned or repaired fault, as the server stored it
+         */
+        "onFault-changed"?: (event: HarkapAmbulanceDeviceFaultsCustomEvent<Fault>) => void;
+    }
+    /**
+     * Open or repaired faults of all devices, each linking to its device.
+     */
+    interface HarkapAmbulanceFaults {
         "apiBase"?: string;
         /**
           * @default ''
@@ -281,6 +364,14 @@ declare namespace LocalJSX {
         "apiBase": string;
         "basePath": string;
     }
+    interface HarkapAmbulanceDeviceFaultsAttributes {
+        "apiBase": string;
+        "entryId": string;
+    }
+    interface HarkapAmbulanceFaultsAttributes {
+        "apiBase": string;
+        "basePath": string;
+    }
     interface HarkapAmbulanceHomeAttributes {
         "apiBase": string;
         "basePath": string;
@@ -315,6 +406,8 @@ declare namespace LocalJSX {
         "harkap-ambulance-about": HarkapAmbulanceAbout;
         "harkap-ambulance-command-palette": Omit<HarkapAmbulanceCommandPalette, keyof HarkapAmbulanceCommandPaletteAttributes> & { [K in keyof HarkapAmbulanceCommandPalette & keyof HarkapAmbulanceCommandPaletteAttributes]?: HarkapAmbulanceCommandPalette[K] } & { [K in keyof HarkapAmbulanceCommandPalette & keyof HarkapAmbulanceCommandPaletteAttributes as `attr:${K}`]?: HarkapAmbulanceCommandPaletteAttributes[K] } & { [K in keyof HarkapAmbulanceCommandPalette & keyof HarkapAmbulanceCommandPaletteAttributes as `prop:${K}`]?: HarkapAmbulanceCommandPalette[K] };
         "harkap-ambulance-departments": Omit<HarkapAmbulanceDepartments, keyof HarkapAmbulanceDepartmentsAttributes> & { [K in keyof HarkapAmbulanceDepartments & keyof HarkapAmbulanceDepartmentsAttributes]?: HarkapAmbulanceDepartments[K] } & { [K in keyof HarkapAmbulanceDepartments & keyof HarkapAmbulanceDepartmentsAttributes as `attr:${K}`]?: HarkapAmbulanceDepartmentsAttributes[K] } & { [K in keyof HarkapAmbulanceDepartments & keyof HarkapAmbulanceDepartmentsAttributes as `prop:${K}`]?: HarkapAmbulanceDepartments[K] };
+        "harkap-ambulance-device-faults": Omit<HarkapAmbulanceDeviceFaults, keyof HarkapAmbulanceDeviceFaultsAttributes> & { [K in keyof HarkapAmbulanceDeviceFaults & keyof HarkapAmbulanceDeviceFaultsAttributes]?: HarkapAmbulanceDeviceFaults[K] } & { [K in keyof HarkapAmbulanceDeviceFaults & keyof HarkapAmbulanceDeviceFaultsAttributes as `attr:${K}`]?: HarkapAmbulanceDeviceFaultsAttributes[K] } & { [K in keyof HarkapAmbulanceDeviceFaults & keyof HarkapAmbulanceDeviceFaultsAttributes as `prop:${K}`]?: HarkapAmbulanceDeviceFaults[K] };
+        "harkap-ambulance-faults": Omit<HarkapAmbulanceFaults, keyof HarkapAmbulanceFaultsAttributes> & { [K in keyof HarkapAmbulanceFaults & keyof HarkapAmbulanceFaultsAttributes]?: HarkapAmbulanceFaults[K] } & { [K in keyof HarkapAmbulanceFaults & keyof HarkapAmbulanceFaultsAttributes as `attr:${K}`]?: HarkapAmbulanceFaultsAttributes[K] } & { [K in keyof HarkapAmbulanceFaults & keyof HarkapAmbulanceFaultsAttributes as `prop:${K}`]?: HarkapAmbulanceFaults[K] };
         "harkap-ambulance-home": Omit<HarkapAmbulanceHome, keyof HarkapAmbulanceHomeAttributes> & { [K in keyof HarkapAmbulanceHome & keyof HarkapAmbulanceHomeAttributes]?: HarkapAmbulanceHome[K] } & { [K in keyof HarkapAmbulanceHome & keyof HarkapAmbulanceHomeAttributes as `attr:${K}`]?: HarkapAmbulanceHomeAttributes[K] } & { [K in keyof HarkapAmbulanceHome & keyof HarkapAmbulanceHomeAttributes as `prop:${K}`]?: HarkapAmbulanceHome[K] };
         "harkap-ambulance-log-editor": Omit<HarkapAmbulanceLogEditor, keyof HarkapAmbulanceLogEditorAttributes> & { [K in keyof HarkapAmbulanceLogEditor & keyof HarkapAmbulanceLogEditorAttributes]?: HarkapAmbulanceLogEditor[K] } & { [K in keyof HarkapAmbulanceLogEditor & keyof HarkapAmbulanceLogEditorAttributes as `attr:${K}`]?: HarkapAmbulanceLogEditorAttributes[K] } & { [K in keyof HarkapAmbulanceLogEditor & keyof HarkapAmbulanceLogEditorAttributes as `prop:${K}`]?: HarkapAmbulanceLogEditor[K] };
         "harkap-ambulance-log-list": Omit<HarkapAmbulanceLogList, keyof HarkapAmbulanceLogListAttributes> & { [K in keyof HarkapAmbulanceLogList & keyof HarkapAmbulanceLogListAttributes]?: HarkapAmbulanceLogList[K] } & { [K in keyof HarkapAmbulanceLogList & keyof HarkapAmbulanceLogListAttributes as `attr:${K}`]?: HarkapAmbulanceLogListAttributes[K] } & { [K in keyof HarkapAmbulanceLogList & keyof HarkapAmbulanceLogListAttributes as `prop:${K}`]?: HarkapAmbulanceLogList[K] };
@@ -335,6 +428,14 @@ declare module "@stencil/core" {
              */
             "harkap-ambulance-command-palette": LocalJSX.IntrinsicElements["harkap-ambulance-command-palette"] & JSXBase.HTMLAttributes<HTMLHarkapAmbulanceCommandPaletteElement>;
             "harkap-ambulance-departments": LocalJSX.IntrinsicElements["harkap-ambulance-departments"] & JSXBase.HTMLAttributes<HTMLHarkapAmbulanceDepartmentsElement>;
+            /**
+             * Faults of one device, from the report over the assignment to the repair.
+             */
+            "harkap-ambulance-device-faults": LocalJSX.IntrinsicElements["harkap-ambulance-device-faults"] & JSXBase.HTMLAttributes<HTMLHarkapAmbulanceDeviceFaultsElement>;
+            /**
+             * Open or repaired faults of all devices, each linking to its device.
+             */
+            "harkap-ambulance-faults": LocalJSX.IntrinsicElements["harkap-ambulance-faults"] & JSXBase.HTMLAttributes<HTMLHarkapAmbulanceFaultsElement>;
             "harkap-ambulance-home": LocalJSX.IntrinsicElements["harkap-ambulance-home"] & JSXBase.HTMLAttributes<HTMLHarkapAmbulanceHomeElement>;
             "harkap-ambulance-log-editor": LocalJSX.IntrinsicElements["harkap-ambulance-log-editor"] & JSXBase.HTMLAttributes<HTMLHarkapAmbulanceLogEditorElement>;
             "harkap-ambulance-log-list": LocalJSX.IntrinsicElements["harkap-ambulance-log-list"] & JSXBase.HTMLAttributes<HTMLHarkapAmbulanceLogListElement>;

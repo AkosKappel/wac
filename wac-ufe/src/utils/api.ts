@@ -2,6 +2,7 @@ import {
   AmbulanceDepartmentsApi,
   AmbulanceDeviceListApi,
   AmbulanceDeviceLogListApi,
+  AmbulanceFaultsApi,
   AmbulanceMaintenanceApi,
   AmbulanceStatsApi,
   Configuration,
@@ -15,6 +16,7 @@ export function apiClients(basePath: string) {
   return {
     devices: new AmbulanceDeviceListApi(configuration),
     logs: new AmbulanceDeviceLogListApi(configuration),
+    faults: new AmbulanceFaultsApi(configuration),
     departments: new AmbulanceDepartmentsApi(configuration),
     maintenance: new AmbulanceMaintenanceApi(configuration),
     stats: new AmbulanceStatsApi(configuration),

@@ -49,6 +49,7 @@ describe('harkap-ambulance-command-palette', () => {
       'Devices',
       'New device',
       'Service',
+      'Faults',
       'Departments',
       'About',
       'Prepnúť do slovenčiny',

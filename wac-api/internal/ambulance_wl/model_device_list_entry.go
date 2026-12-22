@@ -45,4 +45,7 @@ type DeviceListEntry struct {
 
 	// Changes of the device fields, newest last; kept by the server
 	History []ChangeRecord `json:"history,omitempty,omitzero" bson:"history,omitempty"`
+
+	// Reported faults, oldest first; changed only through the fault endpoints
+	Faults []Fault `json:"faults,omitempty,omitzero" bson:"faults,omitempty"`
 }

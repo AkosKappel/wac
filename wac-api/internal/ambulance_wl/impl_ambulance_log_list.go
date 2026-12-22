@@ -22,7 +22,7 @@ func findLog(device *DeviceListEntry, logId string) *DeviceLog {
 }
 
 // findDevice loads the device from the URL and answers with an error when that fails.
-func (this *implAmbulanceDeviceLogListAPI) findDevice(ctx *gin.Context) (*DeviceListEntry, bool) {
+func (this Dependencies) findDevice(ctx *gin.Context) (*DeviceListEntry, bool) {
 	device, err := this.DB.FindDocument(ctx, ctx.Param("entryId"))
 	switch err {
 	case nil:
@@ -79,8 +79,7 @@ func (this *implAmbulanceDeviceLogListAPI) CreateDeviceLog(ctx *gin.Context) {
 	device, err := this.DB.UpdateDocument(ctx, ctx.Param("entryId"),
 		bson.D{
 			{Key: "logList.id", Value: bson.D{{Key: "$ne", Value: entry.Id}}},
-			// the list has fewer than maxLogsPerDevice entries when this index does not exist
-			{Key: fmt.Sprintf("logList.%d", maxLogsPerDevice-1), Value: bson.D{{Key: "$exists", Value: false}}},
+			fewerThan(maxLogsPerDevice, "logList"),
 		},
 		withServiceDate(bson.D{{Key: "$push", Value: bson.D{{Key: "logList", Value: entry}}}}, &entry),
 	)
@@ -96,7 +95,7 @@ func (this *implAmbulanceDeviceLogListAPI) CreateDeviceLog(ctx *gin.Context) {
 		if findLog(device, entry.Id) != nil {
 			respondError(ctx, http.StatusConflict, "Log entry already exists", nil)
 		} else {
-			respondError(ctx, http.StatusConflict, fmt.Sprintf("A device can have at most %d log entries", maxLogsPerDevice), nil)
+			respondError(ctx, http.StatusConflict, fullLogMessage, nil)
 		}
 	default:
 		respondError(ctx, http.StatusBadGateway, "Failed to save log entry in database", err)
@@ -153,6 +152,14 @@ func (this *implAmbulanceDeviceLogListAPI) DeleteDeviceLog(ctx *gin.Context) {
 	default:
 		respondError(ctx, http.StatusBadGateway, "Failed to delete log entry from database", err)
 	}
+}
+
+var fullLogMessage = fmt.Sprintf("A device can have at most %d log entries", maxLogsPerDevice)
+
+// fewerThan matches documents whose list has less than max items: the last allowed index
+// does not exist yet.
+func fewerThan(max int, list string) bson.E {
+	return bson.E{Key: fmt.Sprintf("%s.%d", list, max-1), Value: bson.D{{Key: "$exists", Value: false}}}
 }
 
 // withServiceDate adds moving the device's lastServiceAt to a service entry's date, unless

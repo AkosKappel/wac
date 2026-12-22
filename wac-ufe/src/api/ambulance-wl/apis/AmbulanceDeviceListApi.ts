@@ -21,7 +21,7 @@ export interface CreateDeviceListEntryRequest {
     /**
      * 
      */
-    deviceListEntry: Omit<DeviceListEntry, 'lastServiceAt'|'history'>;
+    deviceListEntry: Omit<DeviceListEntry, 'lastServiceAt'|'history'|'faults'>;
 }
 
 export interface DeleteDeviceListEntryRequest {
@@ -46,7 +46,7 @@ export interface UpdateDeviceListEntryRequest {
     /**
      * 
      */
-    deviceListEntry: Omit<DeviceListEntry, 'lastServiceAt'|'history'>;
+    deviceListEntry: Omit<DeviceListEntry, 'lastServiceAt'|'history'|'faults'>;
 }
 
 /**

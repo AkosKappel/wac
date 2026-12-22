@@ -17,6 +17,8 @@ tags:
     description: Ambulance Device List API
   - name: ambulanceDeviceLogList
     description: Ambulance Device Log API
+  - name: ambulanceFaults
+    description: Faults of the devices, from the report to the repair
   - name: ambulanceDepartments
     description: Hospital departments
   - name: ambulanceMaintenance
@@ -334,6 +336,144 @@ paths:
           description: Log deleted
         "404":
           description: Log with such ID does not exists
+  "/device-list/entries/{entryId}/faults":
+    post:
+      tags:
+        - ambulanceFaults
+      summary: Reports a fault of a device
+      operationId: reportFault
+      parameters:
+        - in: path
+          name: entryId
+          description: id of the device
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FaultReport"
+        required: true
+      responses:
+        "201":
+          description: The reported fault
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fault"
+        "400":
+          description: Invalid input
+        "404":
+          description: No device with this id
+        "409":
+          description: The device already has the most faults it can hold
+  "/device-list/entries/{entryId}/faults/{faultId}/assignment":
+    put:
+      tags:
+        - ambulanceFaults
+      summary: Assigns a fault to a technician
+      operationId: assignFault
+      description: A fault can be assigned to somebody else until it is repaired.
+      parameters:
+        - in: path
+          name: entryId
+          description: id of the device
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: faultId
+          description: id of the fault
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FaultAssignment"
+        required: true
+      responses:
+        "200":
+          description: The assigned fault
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fault"
+        "400":
+          description: Invalid input
+        "404":
+          description: No such device or fault
+        "409":
+          description: The fault is already repaired
+  "/device-list/entries/{entryId}/faults/{faultId}/repair":
+    post:
+      tags:
+        - ambulanceFaults
+      summary: Closes an assigned fault as repaired
+      operationId: repairFault
+      description: Also adds a log entry of type repair to the device, in the same update.
+      parameters:
+        - in: path
+          name: entryId
+          description: id of the device
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: faultId
+          description: id of the fault
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FaultRepair"
+        required: true
+      responses:
+        "200":
+          description: The repaired fault
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fault"
+        "400":
+          description: Invalid input
+        "404":
+          description: No such device or fault
+        "409":
+          description: The fault is not assigned or already repaired, or the device log is full
+  "/faults":
+    get:
+      tags:
+        - ambulanceFaults
+      summary: Faults of all devices
+      operationId: getFaults
+      description: >-
+        Open faults (reported or assigned) with devices out of service first, then the oldest;
+        or the latest 100 repaired faults, newest first.
+      parameters:
+        - in: query
+          name: repaired
+          description: list the repaired faults instead of the open ones
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: The faults with their devices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FaultItem"
+        "400":
+          description: Invalid value of repaired
   "/departments":
     get:
       tags:
@@ -552,6 +692,13 @@ components:
           description: Changes of the device fields, newest last; kept by the server
           items:
             $ref: "#/components/schemas/ChangeRecord"
+        faults:
+          type: array
+          maxItems: 100
+          readOnly: true
+          description: Reported faults, oldest first; changed only through the fault endpoints
+          items:
+            $ref: "#/components/schemas/Fault"
       example:
         $ref: "#/components/examples/DeviceListEntryExample"
     Department:
@@ -614,6 +761,99 @@ components:
       description: Kind of operation; a service entry moves the device's lastServiceAt
       enum: [purchase, installation, service, calibration, repair, other]
       example: service
+    FaultStatus:
+      type: string
+      description: A fault is reported, assigned to a technician, then repaired
+      enum: [reported, assigned, repaired]
+      example: reported
+    Fault:
+      type: object
+      required: [id, description, status, reportedAt]
+      properties:
+        id:
+          type: string
+          example: 0b9d2c1e
+        description:
+          type: string
+          example: The display stays dark after switching on
+        outOfService:
+          type: boolean
+          description: The device cannot be used until the repair
+        status:
+          $ref: "#/components/schemas/FaultStatus"
+        reportedBy:
+          type: string
+          example: Jana Nováková
+        reportedAt:
+          type: string
+          format: date-time
+          example: "2038-12-24T10:05:00Z"
+        assignee:
+          type: string
+          example: Peter Kováč
+          description: Technician who repairs the fault
+        repair:
+          type: string
+          example: Replaced the power supply
+          description: What was done; also in the device log
+        repairedAt:
+          type: string
+          format: date-time
+          example: "2038-12-26T10:05:00Z"
+    FaultReport:
+      type: object
+      required: [description]
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          example: The display stays dark after switching on
+        outOfService:
+          type: boolean
+          example: true
+          description: The device cannot be used until the repair
+        reportedBy:
+          type: string
+          maxLength: 100
+          example: Jana Nováková
+    FaultAssignment:
+      type: object
+      required: [assignee]
+      properties:
+        assignee:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Peter Kováč
+    FaultRepair:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          example: Replaced the power supply
+          description: What was done
+    FaultItem:
+      type: object
+      required: [entryId, name, deviceId, fault]
+      properties:
+        entryId:
+          type: string
+          example: x321ab3
+          description: Id of the device
+        name:
+          type: string
+          example: CRP
+        deviceId:
+          type: string
+          example: 1-crp
+        department:
+          $ref: "#/components/schemas/Department"
+        fault:
+          $ref: "#/components/schemas/Fault"
     ChangeRecord:
       type: object
       required: [changedAt, changes]

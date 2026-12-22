@@ -17,6 +17,7 @@ A register of medical devices in hospital departments: devices with warranty, pr
 - Device form, a change history of its fields, and an operations log with entry types (purchase, installation, service, calibration, repair), validated in the browser and in the API.
 - Edit conflict detection: a device carries a version, and saving an older one answers 409. The form then shows what differs and offers to load the stored version or save its own.
 - Service plan: a service interval per device; a log entry of type service moves the next date, and `/api/maintenance/due` lists the devices due, computed in MongoDB.
+- Fault reporting: a fault is reported on the device page (the QR code on the label opens it), assigned to a technician and repaired; the repair adds its log entry in the same database update. A page lists the open and repaired faults of all devices.
 - Departments with floor and head of department (full CRUD); devices refer to them by code, a new name reaches their devices, and a department with devices cannot be deleted.
 - Warranty and service state at a glance: valid, due soon (amber), expired or overdue (red).
 - A printable device label with a QR code to the device page.

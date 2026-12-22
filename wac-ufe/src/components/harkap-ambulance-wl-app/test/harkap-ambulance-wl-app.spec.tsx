@@ -59,6 +59,7 @@ describe('routes', () => {
     expect(pageOf('devices/')).toEqual('devices');
     expect(pageOf('devices/ct-01')).toEqual('device');
     expect(pageOf('devices/ct-01/log/@new')).toEqual('device');
+    expect(pageOf('faults')).toEqual('faults');
     expect(pageOf('about')).toEqual('about');
     expect(pageOf('devices/ct-01/other')).toEqual('not-found');
     expect(pageOf('missing')).toEqual('not-found');

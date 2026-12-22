@@ -69,6 +69,7 @@ export class HarkapAmbulanceWlApp {
       'devices': m.devices,
       'device': m.devices,
       'maintenance': m.maintenance,
+      'faults': m.faults,
       'departments': m.departments,
       'about': m.about,
       'not-found': t().errors.notFoundTitle,
@@ -124,6 +125,7 @@ export class HarkapAmbulanceWlApp {
                 <span class="visually-hidden">, {dueText}</span>,
               ],
             )}
+            {navLink('./faults', ['faults'], m.faults)}
             {navLink('./departments', ['departments'], m.departments)}
             {navLink('./about', ['about'], m.about)}
           </nav>
@@ -171,6 +173,8 @@ export class HarkapAmbulanceWlApp {
               api-base={this.apiBase}
               base-path={this.basePath}
             ></harkap-ambulance-maintenance>
+          ) : page === 'faults' ? (
+            <harkap-ambulance-faults api-base={this.apiBase} base-path={this.basePath}></harkap-ambulance-faults>
           ) : page === 'departments' ? (
             <harkap-ambulance-departments
               api-base={this.apiBase}

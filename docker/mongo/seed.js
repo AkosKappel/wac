@@ -50,6 +50,25 @@ const typeOf = text =>
 // serviced, so the maintenance page also shows an overdue device without a service date.
 const neverServiced = { 'ang-01': 365, 'inf-01': 180 };
 
+// Faults in every state; the repaired one matches a repair in the device's log.
+const faults = {
+  'lap-01': [{ description: 'Obraz z kamery vypadáva pri pohybe kábla', outOfService: true, reportedBy: 'Mária Hudáková', daysAgo: 1 }],
+  'hol-01': [{ description: 'Uvoľnený konektor pri zvode V3', reportedBy: 'Ivan Polák', daysAgo: 3 }],
+  'dia-01': [{ description: 'Alarm vodivosti sa spúšťa bez príčiny', reportedBy: 'Zuzana Tóthová', daysAgo: 6, assignee: 'Peter Kováč' }],
+  'cen-01': [
+    { description: 'Veko netesní a centrifúga sa nespustí', outOfService: true, reportedBy: 'Katarína Baláž', daysAgo: 433,
+      assignee: 'Peter Kováč', repair: 'Oprava: výmena tesnenia veka', repairedDaysAgo: 430 },
+  ],
+};
+const faultList = id =>
+  (faults[id] ?? []).map(({ daysAgo, repairedDaysAgo, ...fault }, i) => ({
+    id: `${id}-f${i + 1}`,
+    ...fault,
+    status: fault.repair ? 'repaired' : fault.assignee ? 'assigned' : 'reported',
+    reportedAt: new Date(day(-daysAgo).getTime() + 8 * 60 * 60 * 1000),
+    ...(repairedDaysAgo && { repairedAt: new Date(day(-repairedDaysAgo).getTime() + 10 * 60 * 60 * 1000) }),
+  }));
+
 // logs: [days ago, text], oldest first
 const device = (id, name, deviceId, warrantyInDays, price, departmentCode, logs) => {
   const logList = logs.map(([daysAgo, text], i) => ({
@@ -66,6 +85,9 @@ const device = (id, name, deviceId, warrantyInDays, price, departmentCode, logs)
     entry.lastServiceAt = new Date(Math.max(...services));
   } else if (neverServiced[id]) {
     entry.serviceIntervalDays = neverServiced[id];
+  }
+  if (faults[id]) {
+    entry.faults = faultList(id);
   }
   return entry;
 };

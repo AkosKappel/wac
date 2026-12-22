@@ -28,10 +28,12 @@ func (this *implAmbulanceDeviceListAPI) CreateDeviceListEntry(ctx *gin.Context) 
 	if device.Id == "" {
 		device.Id = uuid.New().String()
 	}
-	// kept by the server: lastServiceAt from service log entries, history and version from updates
+	// kept by the server: lastServiceAt from service log entries, history and version from
+	// updates, faults from the fault endpoints
 	device.LastServiceAt = latestService(device.LogList)
 	device.History = nil
 	device.Version = 1
+	device.Faults = nil
 	syncLogDeviceIds(&device)
 
 	switch err := this.DB.CreateDocument(ctx, device.Id, &device); err {

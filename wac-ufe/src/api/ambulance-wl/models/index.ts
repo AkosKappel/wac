@@ -115,6 +115,10 @@ export interface DeviceListEntry {
      * Changes of the device fields, newest last; kept by the server
      */
     readonly history?: Array<ChangeRecord>;
+    /**
+     * Reported faults, oldest first; changed only through the fault endpoints
+     */
+    readonly faults?: Array<Fault>;
 }
 /**
  * 
@@ -144,6 +148,131 @@ export interface DeviceLog {
     type?: LogType;
 }
 
+
+/**
+ * 
+ * @export
+ * @interface Fault
+ */
+export interface Fault {
+    /**
+     * 
+     */
+    id: string;
+    /**
+     * 
+     */
+    description: string;
+    /**
+     * The device cannot be used until the repair
+     */
+    outOfService?: boolean;
+    /**
+     * 
+     */
+    status: FaultStatus;
+    /**
+     * 
+     */
+    reportedBy?: string;
+    /**
+     * 
+     */
+    reportedAt: string;
+    /**
+     * Technician who repairs the fault
+     */
+    assignee?: string;
+    /**
+     * What was done; also in the device log
+     */
+    repair?: string;
+    /**
+     * 
+     */
+    repairedAt?: string;
+}
+
+
+/**
+ * 
+ * @export
+ * @interface FaultAssignment
+ */
+export interface FaultAssignment {
+    /**
+     * 
+     */
+    assignee: string;
+}
+/**
+ * 
+ * @export
+ * @interface FaultItem
+ */
+export interface FaultItem {
+    /**
+     * Id of the device
+     */
+    entryId: string;
+    /**
+     * 
+     */
+    name: string;
+    /**
+     * 
+     */
+    deviceId: string;
+    /**
+     * 
+     */
+    department?: Department;
+    /**
+     * 
+     */
+    fault: Fault;
+}
+/**
+ * 
+ * @export
+ * @interface FaultRepair
+ */
+export interface FaultRepair {
+    /**
+     * What was done
+     */
+    text: string;
+}
+/**
+ * 
+ * @export
+ * @interface FaultReport
+ */
+export interface FaultReport {
+    /**
+     * 
+     */
+    description: string;
+    /**
+     * The device cannot be used until the repair
+     */
+    outOfService?: boolean;
+    /**
+     * 
+     */
+    reportedBy?: string;
+}
+
+/**
+ * A fault is reported, assigned to a technician, then repaired
+ * @export
+ */
+export const FaultStatus = {
+    Reported: 'reported',
+    Assigned: 'assigned',
+    Repaired: 'repaired',
+} as const;
+export type FaultStatus = typeof FaultStatus[keyof typeof FaultStatus];
 
 /**
  * 

@@ -75,6 +75,7 @@ export class HarkapAmbulanceCommandPalette {
       { icon: 'inventory_2', label: m.shell.devices, target: './devices' },
       { icon: 'add_circle', label: m.list.newDevice, target: './devices/@new' },
       { icon: 'engineering', label: m.shell.maintenance, target: './maintenance' },
+      { icon: 'report', label: m.shell.faults, target: './faults' },
       { icon: 'apartment', label: m.shell.departments, target: './departments' },
       { icon: 'info', label: m.shell.about, target: './about' },
       {

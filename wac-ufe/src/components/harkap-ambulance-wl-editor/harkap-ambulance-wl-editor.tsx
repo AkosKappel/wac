@@ -1,9 +1,9 @@
 import { Component, Host, Prop, State, h, EventEmitter, Event } from '@stencil/core';
-import { Department, DeviceListEntry } from '../../api/ambulance-wl';
+import { Department, DeviceListEntry, Fault } from '../../api/ambulance-wl';
 import { apiClients, apiError } from '../../utils/api';
 import { ErrorPage } from '../../utils/error-page';
 import { ConfirmDialog } from '../../utils/confirm-dialog';
-import { ServiceBadge, WarrantyBadge } from '../../utils/warranty-badge';
+import { FaultBadge, ServiceBadge, WarrantyBadge } from '../../utils/warranty-badge';
 import { deviceDifferences } from '../../utils/device-diff';
 import { formatDate, formatDateTime, t } from '../../utils/i18n';
 import { nextService } from '../../utils/service';
@@ -30,6 +30,9 @@ export class HarkapAmbulanceWlEditor {
   @State() conflict: DeviceListEntry;
   /** QR code of the device page for the printed label, as SVG markup */
   @State() qrSvg: string;
+
+  /** a repair adds a log entry on the server: a new key loads the log list again */
+  @State() private logKey = 0;
 
   private unwatch: () => void;
   private logHeading: HTMLElement;
@@ -160,6 +163,7 @@ export class HarkapAmbulanceWlEditor {
           </div>
           {this.entryId !== '@new' && this.entry && (
             <div class="header-badges">
+              <FaultBadge device={this.entry} />
               <ServiceBadge device={this.entry} />
               {this.entry.warrantyUntil && <WarrantyBadge until={this.entry.warrantyUntil} />}
               <md-icon-button aria-label={m.printLabel} title={m.printLabel} onClick={() => window.print()}>
@@ -168,6 +172,15 @@ export class HarkapAmbulanceWlEditor {
             </div>
           )}
         </header>
+        {this.entryId !== '@new' && this.entry && (
+          <harkap-ambulance-device-faults
+            class="card"
+            api-base={this.apiBase}
+            entry-id={this.entryId}
+            faults={this.entry.faults}
+            onfault-changed={(ev: CustomEvent<Fault>) => this.setFault(ev.detail)}
+          ></harkap-ambulance-device-faults>
+        )}
         <section class="card">
           {!this.entry ? (
             <div class="form-skeleton" aria-busy="true" aria-label={common.loading}>
@@ -329,6 +342,7 @@ export class HarkapAmbulanceWlEditor {
             ) : (
               <div>
                 <harkap-ambulance-log-list
+                  key={`logs-${this.logKey}`}
                   device-id={this.entryId}
                   api-base={this.apiBase}
                   onlog-clicked={(ev: CustomEvent<string>) =>
@@ -352,6 +366,20 @@ export class HarkapAmbulanceWlEditor {
         />
       </Host>
     );
+  }
+
+  // only the faults change, so unsaved edits in the form stay
+  private setFault(changed: Fault) {
+    const faults = this.entry.faults ?? [];
+    this.entry = {
+      ...this.entry,
+      faults: faults.some(fault => fault.id === changed.id)
+        ? faults.map(fault => (fault.id === changed.id ? changed : fault))
+        : [...faults, changed],
+    };
+    if (changed.status === 'repaired') {
+      this.logKey++;
+    }
   }
 
   private conflictBanner() {

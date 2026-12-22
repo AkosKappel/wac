@@ -29,12 +29,14 @@
 
 ### Depends on
 
+- [harkap-ambulance-device-faults](../harkap-ambulance-device-faults)
 - [harkap-ambulance-log-editor](../harkap-ambulance-log-editor)
 - [harkap-ambulance-log-list](../harkap-ambulance-log-list)
 
 ### Graph
 ```mermaid
 graph TD;
+  harkap-ambulance-wl-editor --> harkap-ambulance-device-faults
   harkap-ambulance-wl-editor --> harkap-ambulance-log-editor
   harkap-ambulance-wl-editor --> harkap-ambulance-log-list
   harkap-ambulance-wl-app --> harkap-ambulance-wl-editor

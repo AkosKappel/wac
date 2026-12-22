@@ -23,6 +23,8 @@ const (
 	maxHeadLength     = 100
 	maxServiceDays    = 3650
 	maxHistory        = 50
+	maxPersonLength   = 100
+	maxFaults         = 100
 )
 
 var departmentCode = regexp.MustCompile(`^[a-z0-9-]+$`)
@@ -65,7 +67,7 @@ func validateDevice(device *DeviceListEntry) string {
 		return fmt.Sprintf("Service interval must be between 1 and %d days", maxServiceDays)
 	}
 	if len(device.LogList) > maxLogsPerDevice {
-		return fmt.Sprintf("A device can have at most %d log entries", maxLogsPerDevice)
+		return fullLogMessage
 	}
 	for i := range device.LogList {
 		if message := validateLog(&device.LogList[i]); message != "" {

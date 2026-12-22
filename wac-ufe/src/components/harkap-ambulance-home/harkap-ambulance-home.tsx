@@ -64,6 +64,7 @@ export class HarkapAmbulanceHome {
       ['inventory_2', href('./devices'), m.links.devices],
       ['add_circle', href('./devices/@new'), m.links.newDevice],
       ['engineering', href('./maintenance'), m.links.maintenance],
+      ['report', href('./faults'), m.links.faults],
       ['apartment', href('./departments'), m.links.departments],
       ['info', href('./about'), m.links.about],
       ['api', '/api-docs/', m.links.apiDocs],
