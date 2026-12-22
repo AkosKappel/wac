@@ -4,10 +4,12 @@ import { apiClients, apiError, ApiError, loadError } from '../../utils/api';
 import { ErrorBanner, ErrorPage } from '../../utils/error-page';
 import { ConfirmDialog } from '../../utils/confirm-dialog';
 import { FaultBadge, ServiceBadge, WarrantyBadge } from '../../utils/warranty-badge';
-import { deviceDifferences } from '../../utils/device-diff';
-import { formatDate, formatDateTime, t } from '../../utils/i18n';
+import { formatDate, t } from '../../utils/i18n';
 import { nextService } from '../../utils/service';
 import { hrefTo, navigateTo, newId, validateOnBlur, watchRelativePath } from '../../utils/utils';
+import { ConflictBanner } from './conflict-banner';
+import { DeviceHistory } from './device-history';
+import { PrintLabel } from './print-label';
 
 @Component({
   tag: 'harkap-ambulance-wl-editor',
@@ -287,7 +289,16 @@ export class HarkapAmbulanceWlEditor {
 
           {this.entry?.serviceIntervalDays > 0 && this.entryId !== '@new' && this.serviceInfo()}
 
-          {this.conflict && this.conflictBanner()}
+          {this.conflict && (
+            <ConflictBanner
+              mine={this.entry}
+              theirs={this.conflict}
+              valid={this.isValid}
+              busy={this.busy}
+              onLoadTheirs={() => this.loadTheirs()}
+              onSaveMine={() => this.saveMine()}
+            />
+          )}
 
           <ErrorBanner message={this.actionError} />
 
@@ -311,7 +322,7 @@ export class HarkapAmbulanceWlEditor {
             </md-filled-button>
           </div>
         </section>
-        {this.entryId !== '@new' && this.entry && this.historyCard()}
+        {this.entryId !== '@new' && this.entry && <DeviceHistory device={this.entry} />}
         {this.entryId !== '@new' ? (
           <section class="card device-log">
             <h2 tabindex="-1" ref={el => (this.logHeading = el)}>
@@ -339,7 +350,7 @@ export class HarkapAmbulanceWlEditor {
             )}
           </section>
         ) : null}
-        {this.entry && this.qrSvg && this.printLabel()}
+        {this.entry && this.qrSvg && <PrintLabel device={this.entry} qrSvg={this.qrSvg} />}
         <ConfirmDialog
           open={this.confirmDelete}
           headline={m.deleteTitle}
@@ -368,37 +379,6 @@ export class HarkapAmbulanceWlEditor {
     }
   }
 
-  private conflictBanner() {
-    const m = t().editor;
-    const differences = deviceDifferences(this.entry, this.conflict);
-    return (
-      <div class="banner conflict" role="alert">
-        <md-icon aria-hidden="true">sync_problem</md-icon>
-        <div>
-          <strong>{m.conflictTitle}</strong>
-          <p>{m.conflictText}</p>
-          {differences.length > 0 && (
-            <ul>
-              {differences.map(({ field, mine, theirs }) => (
-                <li>
-                  <strong>{m.fields[field]}:</strong> {theirs || '–'} ({m.conflictMine}: {mine || '–'})
-                </li>
-              ))}
-            </ul>
-          )}
-          <div class="conflict-actions">
-            <md-outlined-button id="load-theirs" disabled={this.busy} onClick={() => this.loadTheirs()}>
-              {m.conflictLoad}
-            </md-outlined-button>
-            <md-text-button id="save-mine" disabled={!this.isValid || this.busy} onClick={() => this.saveMine()}>
-              {m.conflictOverwrite}
-            </md-text-button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   private loadTheirs() {
     this.entry = this.conflict;
     this.conflict = undefined;
@@ -425,53 +405,6 @@ export class HarkapAmbulanceWlEditor {
           <dd>{next?.date ? formatDate(next.date) : t().service.overdue}</dd>
         </div>
       </dl>
-    );
-  }
-
-  private historyCard() {
-    const m = t().editor;
-    const history = [...(this.entry.history ?? [])].reverse();
-    return (
-      <section class="card history">
-        <h2>
-          <md-icon aria-hidden="true">manage_history</md-icon>
-          {m.history}
-        </h2>
-        {history.length === 0 ? (
-          <p class="hint">{m.historyEmpty}</p>
-        ) : (
-          <ol>
-            {history.map(record => (
-              <li>
-                <time dateTime={record.changedAt}>{formatDateTime(record.changedAt)}</time>
-                <ul>
-                  {record.changes.map(change => (
-                    <li>
-                      <strong>{m.fields[change.field] ?? change.field}:</strong> {change.from || '–'} →{' '}
-                      {change.to || '–'}
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-    );
-  }
-
-  /** Only shown when printing: a label to stick on the device. */
-  private printLabel() {
-    return (
-      <section class="print-label" aria-hidden="true">
-        <div class="qr" innerHTML={this.qrSvg}></div>
-        <div>
-          <p class="label-name">{this.entry.name}</p>
-          <p class="label-id">{this.entry.deviceId}</p>
-          <p>{this.entry.department?.name}</p>
-          <p class="label-hint">{t().editor.labelScan}</p>
-        </div>
-      </section>
     );
   }
 
