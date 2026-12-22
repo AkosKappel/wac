@@ -1,5 +1,5 @@
 import { settings } from './settings';
-import { t } from './i18n';
+import { formatDay, t } from './i18n';
 
 describe('counted texts', () => {
   const language = settings.state.language;
@@ -25,4 +25,11 @@ describe('counted texts', () => {
     settings.state.language = 'en';
     expect(['2', '0', '-1'].map(t().departments.floorLabel)).toEqual(['Floor 2', 'Ground floor', 'Basement 1']);
   });
+});
+
+it('shows a date without a time as the same day in every time zone', () => {
+  const { language } = settings.state;
+  settings.state.language = 'en';
+  expect(formatDay('2026-12-22T00:00:00Z')).toEqual('22/12/2026');
+  settings.state.language = language;
 });

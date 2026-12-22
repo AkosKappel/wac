@@ -721,6 +721,11 @@ export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(t().locale);
 }
 
+/** A date without a time, stored as midnight UTC: the same day in every time zone. */
+export function formatDay(iso: string): string {
+  return new Date(iso).toLocaleDateString(t().locale, { timeZone: 'UTC' });
+}
+
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString(t().locale, { dateStyle: 'medium', timeStyle: 'short' });
 }

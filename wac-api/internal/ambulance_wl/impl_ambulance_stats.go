@@ -47,7 +47,9 @@ func (this *implAmbulanceStatsAPI) GetStats(ctx *gin.Context) {
 // statsPipeline computes every number of the overview in one aggregation over the devices.
 func statsPipeline(now time.Time) mongo.Pipeline {
 	price := bson.D{{Key: "$ifNull", Value: bson.A{"$price", 0}}}
-	soon := bson.D{{Key: "$dateAdd", Value: bson.D{{Key: "startDate", Value: "$$NOW"}, {Key: "unit", Value: "day"}, {Key: "amount", Value: expiringDays}}}}
+	// a warranty is valid through its last day; days are UTC days, as in the UI's warrantyStatus
+	today := now.UTC().Truncate(24 * time.Hour)
+	later := today.AddDate(0, 0, expiringDays+1)
 	count := func(condition bson.D) bson.D {
 		return bson.D{{Key: "$sum", Value: bson.D{{Key: "$cond", Value: bson.A{condition, 1, 0}}}}}
 	}
@@ -61,12 +63,12 @@ func statsPipeline(now time.Time) mongo.Pipeline {
 		{Key: "warranty", Value: bson.A{
 			bson.D{{Key: "$group", Value: bson.D{
 				{Key: "_id", Value: nil},
-				{Key: "expired", Value: count(bson.D{{Key: "$lt", Value: bson.A{"$warrantyUntil", "$$NOW"}}})},
+				{Key: "expired", Value: count(bson.D{{Key: "$lt", Value: bson.A{"$warrantyUntil", today}}})},
 				{Key: "expiring", Value: count(bson.D{{Key: "$and", Value: bson.A{
-					bson.D{{Key: "$gte", Value: bson.A{"$warrantyUntil", "$$NOW"}}},
-					bson.D{{Key: "$lte", Value: bson.A{"$warrantyUntil", soon}}},
+					bson.D{{Key: "$gte", Value: bson.A{"$warrantyUntil", today}}},
+					bson.D{{Key: "$lt", Value: bson.A{"$warrantyUntil", later}}},
 				}}})},
-				{Key: "ok", Value: count(bson.D{{Key: "$gt", Value: bson.A{"$warrantyUntil", soon}}})},
+				{Key: "ok", Value: count(bson.D{{Key: "$gte", Value: bson.A{"$warrantyUntil", later}}})},
 			}}},
 		}},
 		{Key: "departments", Value: bson.A{

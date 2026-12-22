@@ -331,6 +331,24 @@ func TestIntegration(t *testing.T) {
 		expect(t, call(engine, "DELETE", devices+"/d1", ""), http.StatusNotFound)
 	})
 
+	t.Run("a warranty counts as valid through its last day", func(t *testing.T) {
+		today := time.Now().UTC().Truncate(24 * time.Hour)
+		for i, days := range []int{-1, 0, expiringDays, expiringDays + 1} {
+			body := strings.Replace(device, `"d1"`, fmt.Sprintf(`"w%d"`, i), 1)
+			body = strings.Replace(body, "2030-01-01T00:00:00Z", today.AddDate(0, 0, days).Format(time.RFC3339), 1)
+			expect(t, call(engine, "POST", devices, body), http.StatusCreated)
+		}
+		var stats Stats
+		json.Unmarshal(call(engine, "GET", "/api/stats", "").Body.Bytes(), &stats)
+		// the "full" device from above has a warranty until 2030
+		if want := (WarrantyStats{Expired: 1, Expiring: 2, Ok: 2}); stats.Warranty != want {
+			t.Errorf("warranty = %+v, want %+v", stats.Warranty, want)
+		}
+		for i := range 4 {
+			expect(t, call(engine, "DELETE", fmt.Sprintf("%s/w%d", devices, i), ""), http.StatusNoContent)
+		}
+	})
+
 	t.Run("limits the number of devices", func(t *testing.T) {
 		create := func(i int) *httptest.ResponseRecorder {
 			return call(engine, "POST", devices, strings.Replace(device, `"d1"`, fmt.Sprintf(`"cap-%d"`, i), 1))

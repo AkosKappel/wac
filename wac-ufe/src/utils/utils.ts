@@ -72,8 +72,12 @@ export type WarrantyStatus = 'ok' | 'expiring' | 'expired';
 
 const EXPIRING_DAYS = 90;
 
-/** Warranty state: expired, expiring within 90 days, or ok. */
+/**
+ * Warranty state: expired, expiring within 90 days, or ok. The warranty is valid through its
+ * last day; days are UTC days, as in the API's statistics.
+ */
 export function warrantyStatus(warrantyUntil: string, now = new Date()): WarrantyStatus {
-  const daysLeft = (new Date(warrantyUntil).getTime() - now.getTime()) / 86_400_000;
+  const day = (date: Date) => Math.floor(date.getTime() / 86_400_000);
+  const daysLeft = day(new Date(warrantyUntil)) - day(now);
   return daysLeft < 0 ? 'expired' : daysLeft <= EXPIRING_DAYS ? 'expiring' : 'ok';
 }

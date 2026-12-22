@@ -1,5 +1,5 @@
 import { FunctionalComponent, h } from '@stencil/core';
-import { formatDate, t } from './i18n';
+import { formatDate, formatDay, t } from './i18n';
 import { DeviceListEntry } from '../api/ambulance-wl';
 import { nextService } from './service';
 import { warrantyStatus } from './utils';
@@ -7,7 +7,7 @@ import { warrantyStatus } from './utils';
 export const WarrantyBadge: FunctionalComponent<{ until: string }> = ({ until }) => {
   const status = warrantyStatus(until);
   const m = t().warranty;
-  const label = status === 'expired' ? m.expired : m[status](formatDate(until));
+  const label = status === 'expired' ? m.expired : m[status](formatDay(until));
   return <span class={`badge ${status}`}>{label}</span>;
 };
 

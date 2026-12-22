@@ -1,5 +1,5 @@
 import { DeviceListEntry } from '../api/ambulance-wl';
-import { formatDate } from './i18n';
+import { formatDay } from './i18n';
 
 export interface DeviceDifference {
   field: string;
@@ -12,7 +12,7 @@ export function deviceDifferences(mine: DeviceListEntry, theirs: DeviceListEntry
   const texts = (device: DeviceListEntry): Record<string, string> => ({
     name: device.name,
     deviceId: device.deviceId,
-    warrantyUntil: formatDate(device.warrantyUntil),
+    warrantyUntil: device.warrantyUntil ? formatDay(device.warrantyUntil) : '',
     price: String(device.price ?? 0),
     department: device.department?.name ?? '',
     serviceIntervalDays: String(device.serviceIntervalDays ?? ''),
