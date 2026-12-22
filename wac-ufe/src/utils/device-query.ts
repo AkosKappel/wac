@@ -46,8 +46,15 @@ export function normalize(text: string): string {
     .trim();
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** The letters in order with anything between them: "defib" and "dfb" both find "Defibrilátor". */
+function containsInOrder(text: string, letters: string): boolean {
+  let from = 0;
+  for (const letter of letters) {
+    const index = text.indexOf(letter, from);
+    if (index < 0) return false;
+    from = index + letter.length;
+  }
+  return true;
 }
 
 export function applyQuery(
@@ -56,11 +63,11 @@ export function applyQuery(
   locale: string,
   now = new Date(),
 ): DeviceListEntry[] {
-  // the letters in order with anything between them: "defib" and "dfb" both find "Defibrilátor"
-  const search = new RegExp(normalize(query.q).split('').map(escapeRegExp).join('.*?'), 'i');
+  const search = normalize(query.q);
   const filtered = devices.filter(
     device =>
-      (search.test(normalize(device.name)) || search.test(normalize(device.department?.name))) &&
+      (containsInOrder(normalize(device.name), search) ||
+        containsInOrder(normalize(device.department?.name), search)) &&
       (!query.department || device.department?.code === query.department) &&
       (!query.warranty || warrantyStatus(device.warrantyUntil, now) === query.warranty),
   );

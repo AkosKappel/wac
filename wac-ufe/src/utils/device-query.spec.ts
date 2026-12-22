@@ -43,7 +43,15 @@ describe('device query', () => {
     expect(ids('?q=rontgen')).toEqual(['a']);
     expect(ids('?q=dfb')).toEqual(['b']);
     expect(ids('?q=labor')).toEqual(['c']);
+    expect(ids('?q=bfd')).toEqual([]);
     expect(ids('?q=(')).toEqual([]);
+  });
+
+  it('answers at once for many repeated letters', () => {
+    const device = { ...devices[0], name: 'a'.repeat(100) };
+    const start = Date.now();
+    expect(applyQuery([device], parseQuery('?q=' + 'a'.repeat(50) + 'z'), 'sk-SK', now)).toEqual([]);
+    expect(Date.now() - start).toBeLessThan(1000);
   });
 
   it('filters by department and warranty state', () => {
