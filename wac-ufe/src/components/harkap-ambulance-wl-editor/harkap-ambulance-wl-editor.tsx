@@ -337,7 +337,12 @@ export class HarkapAmbulanceWlEditor {
                 entry-id={this.entryId}
                 log-id={logId}
                 api-base={this.apiBase}
-                onlog-closed={() => navigate('./devices/' + this.entryId)}
+                onlog-closed={(ev: CustomEvent<string>) => {
+                  navigate('./devices/' + this.entryId);
+                  if (ev.detail === 'store') {
+                    this.refreshLastService();
+                  }
+                }}
               ></harkap-ambulance-log-editor>
             ) : (
               <div>
@@ -379,6 +384,16 @@ export class HarkapAmbulanceWlEditor {
     };
     if (changed.status === 'repaired') {
       this.logKey++;
+    }
+  }
+
+  // a service log entry moves the date on the server; only it is taken over, so unsaved edits stay
+  private async refreshLastService() {
+    try {
+      const { lastServiceAt } = await apiClients(this.apiBase).devices.getDeviceListEntry({ entryId: this.entryId });
+      this.entry = { ...this.entry, lastServiceAt };
+    } catch {
+      // the entry is saved; the old date stays until the page loads again
     }
   }
 

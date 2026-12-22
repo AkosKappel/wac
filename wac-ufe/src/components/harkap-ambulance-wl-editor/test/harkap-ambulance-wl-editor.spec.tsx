@@ -60,6 +60,37 @@ describe('harkap-ambulance-wl-editor', () => {
     expect(page.rootInstance.entry).toMatchObject({ warrantyUntil: '2030-05-01T00:00:00.000Z', price: 5 });
   });
 
+  it('takes over the service date after a log entry is saved and keeps unsaved edits', async () => {
+    const realFetch = global.fetch;
+    const stored = { ...sampleEntry, serviceIntervalDays: 365 };
+    let lastServiceAt: string;
+    global.fetch = (async (url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => (url.includes('/entries/1') ? { ...stored, lastServiceAt } : []),
+    })) as any;
+    try {
+      const page = await newSpecPage({
+        components: [HarkapAmbulanceWlEditor],
+        url: 'http://localhost/devices/1/log/@new',
+        html: `<harkap-ambulance-wl-editor entry-id="1" api-base="/api" base-path="/"></harkap-ambulance-wl-editor>`,
+      });
+      await new Promise(resolve => setTimeout(resolve));
+      await page.waitForChanges();
+      page.rootInstance.entry.name = 'Unsaved name';
+
+      lastServiceAt = new Date().toISOString();
+      (page.win as any).navigation = { navigate: jest.fn(), removeEventListener: jest.fn() };
+      page.root.shadowRoot
+        .querySelector('harkap-ambulance-log-editor')
+        .dispatchEvent(new CustomEvent('log-closed', { detail: 'store' }));
+      await new Promise(resolve => setTimeout(resolve));
+      expect(page.rootInstance.entry).toMatchObject({ name: 'Unsaved name', lastServiceAt });
+    } finally {
+      global.fetch = realFetch;
+    }
+  });
+
   describe('when somebody else saved the device first', () => {
     const stored = { ...sampleEntry, name: 'Ultrasound 2', version: 2 };
     const realFetch = global.fetch;
