@@ -67,6 +67,8 @@ services:
       AMBULANCE_API_MONGODB_USERNAME: ${AMBULANCE_API_MONGODB_USERNAME:-ambulance}
       AMBULANCE_API_MONGODB_PASSWORD: ${AMBULANCE_API_MONGODB_PASSWORD}
       AMBULANCE_API_MONGODB_TIMEOUT_SECONDS: "5"
+      # http://jaeger:4318 with the observability profile; empty = no tracing
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     networks:
       - app-network
     depends_on:
@@ -119,6 +121,38 @@ services:
       - app-network
     depends_on:
       - api
+
+  # docker compose --profile observability up -d: Prometheus reads the API's /metrics,
+  # Jaeger receives its traces. Both keep their data only while they run.
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: ${CONTAINER_PREFIX:-ambulance-dev}-prometheus
+    profiles: [observability]
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - app-network
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    container_name: ${CONTAINER_PREFIX:-ambulance-dev}-jaeger
+    profiles: [observability]
+    logging: *logging
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    ports:
+      - "127.0.0.1:${JAEGER_PORT:-16686}:16686"
+    networks:
+      - app-network
 
 networks:
   app-network:

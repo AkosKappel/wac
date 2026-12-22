@@ -325,7 +325,10 @@ const sk = {
       ],
       ['API', 'Go 1.27, Gin 1.12, MongoDB Go driver 1.17, kostra servera generovaná z OpenAPI'],
       ['Databáza', 'MongoDB 9.0'],
-      ['Prevádzka', 'Docker Compose, nginx 1.30, Cloudflare Tunnel, štruktúrované JSON logy'],
+      [
+        'Prevádzka',
+        'Docker Compose, nginx 1.30, Cloudflare Tunnel, štruktúrované JSON logy, metriky pre Prometheus a OpenTelemetry',
+      ],
       ['V predmete', 'Kubernetes, Kustomize, Flux CD, Envoy Gateway'],
     ],
     changesTitle: 'Čo sa zmenilo od predmetu',
@@ -665,7 +668,10 @@ const en: Messages = {
       ],
       ['API', 'Go 1.27, Gin 1.12, MongoDB Go driver 1.17, server stubs generated from OpenAPI'],
       ['Database', 'MongoDB 9.0'],
-      ['Operations', 'Docker Compose, nginx 1.30, Cloudflare Tunnel, structured JSON logs'],
+      [
+        'Operations',
+        'Docker Compose, nginx 1.30, Cloudflare Tunnel, structured JSON logs, Prometheus metrics and OpenTelemetry',
+      ],
       ['In the course', 'Kubernetes, Kustomize, Flux CD, Envoy Gateway'],
     ],
     changesTitle: 'What changed since the course',

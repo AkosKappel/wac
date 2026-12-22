@@ -22,6 +22,7 @@ A register of medical devices in hospital departments: devices with warranty, pr
 - Warranty and service state at a glance: valid, due soon (amber), expired or overdue (red).
 - A printable device label with a QR code to the device page.
 - Installable as a PWA: pages already visited work offline.
+- Metrics in the Prometheus format and optional OpenTelemetry traces from each request down to its MongoDB queries.
 - Slovak and English, light and dark theme, both remembered per browser.
 - About page with the architecture and the stack.
 
@@ -68,6 +69,16 @@ docker compose up -d --build
 The app is served at http://127.0.0.1:8081. nginx serves the built frontend and proxies `/api` to the Go service; MongoDB starts with the demo data from [`docker/mongo/seed.js`](docker/mongo/seed.js) and is reachable at `127.0.0.1:27018` for tools such as Compass.
 
 For frontend work, `npm start` in `wac-ufe/` serves the app at http://localhost:3333 against a mock API generated from the spec. To use the real API from that dev server instead, start the API with `AMBULANCE_API_CORS_ORIGINS=http://localhost:3333`.
+
+### Metrics and traces
+
+The API serves metrics at `/metrics` on its own port (request durations per route, MongoDB command durations, Go runtime); nginx proxies only `/api`, so they are not public. It sends traces when `OTEL_EXPORTER_OTLP_ENDPOINT` names a collector, and its log lines then carry a `trace_id`. To look at both locally, start Prometheus and Jaeger with the app:
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318 docker compose --profile observability up -d --build
+```
+
+Prometheus is at http://127.0.0.1:9090, Jaeger at http://127.0.0.1:16686. The live demo runs without them to save memory.
 
 ## Tests and checks
 

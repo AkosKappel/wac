@@ -20,7 +20,7 @@ import (
 
 func main() {
 	// JSON lines are easier to filter than free text; the standard log package writes here too
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	slog.SetDefault(slog.New(traceLogHandler{slog.NewJSONHandler(os.Stdout, nil)}))
 	slog.Info("server started")
 	if os.Getenv("AMBULANCE_API_MONGODB_PASSWORD") == "" {
 		slog.Error("AMBULANCE_API_MONGODB_PASSWORD is not set")
@@ -34,8 +34,14 @@ func main() {
 	if !strings.EqualFold(environment, "production") { // case insensitive comparison
 		gin.SetMode(gin.DebugMode)
 	}
-	engine := gin.New()
-	engine.Use(gin.Recovery(), requestLogger())
+	// before the database services, which take the providers when they connect
+	shutdownTelemetry, err := setupTelemetry(context.Background())
+	if err != nil {
+		slog.Error("telemetry setup failed", "error", err)
+		os.Exit(1)
+	}
+	engine := newEngine()
+	engine.GET("/metrics", metricsHandler())
 
 	// The live site is same-origin behind nginx; CORS is only for a UI dev server on another port
 	if origins := os.Getenv("AMBULANCE_API_CORS_ORIGINS"); origins != "" {
@@ -89,6 +95,18 @@ func main() {
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		slog.Error("shutdown failed", "error", err)
 	}
+	if err := shutdownTelemetry(shutdownCtx); err != nil {
+		slog.Warn("the last traces were not sent", "error", err)
+	}
+}
+
+func newEngine() *gin.Engine {
+	engine := gin.New()
+	// the handlers pass the Gin context to the database: with this it carries the request's
+	// span, and a request the client gave up on stops its query
+	engine.ContextWithFallback = true
+	engine.Use(gin.Recovery(), telemetryMiddleware(), requestLogger())
+	return engine
 }
 
 type pinger interface {
@@ -99,7 +117,7 @@ type pinger interface {
 func healthHandler(db pinger) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		if err := db.Ping(ctx); err != nil {
-			slog.Warn("health check failed", "error", err)
+			slog.WarnContext(ctx, "health check failed", "error", err)
 			ctx.JSON(http.StatusServiceUnavailable, gin.H{"status": "unavailable"})
 			return
 		}
@@ -112,7 +130,7 @@ func requestLogger() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		start := time.Now()
 		ctx.Next()
-		slog.Info("request",
+		slog.InfoContext(ctx, "request",
 			"method", ctx.Request.Method,
 			"path", ctx.Request.URL.Path,
 			"status", ctx.Writer.Status(),

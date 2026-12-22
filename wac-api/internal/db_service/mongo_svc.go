@@ -13,6 +13,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.opentelemetry.io/contrib/instrumentation/go.mongodb.org/mongo-driver/v2/mongo/otelmongo"
 )
 
 type DbService[DocType interface{}] interface {
@@ -135,10 +136,12 @@ func (this *mongoSvc[DocType]) connect(ctx context.Context) (*mongo.Client, erro
 		return client, nil
 	}
 
-	ctx, contextCancel := context.WithTimeout(ctx, this.Timeout)
+	// every later request uses this connection, so it does not end with the first request
+	ctx, contextCancel := context.WithTimeout(context.WithoutCancel(ctx), this.Timeout)
 	defer contextCancel()
 
 	opts := options.Client().
+		SetMonitor(otelmongo.NewMonitor()). // spans and metrics without the commands' contents
 		ApplyURI(fmt.Sprintf("mongodb://%v:%v", this.ServerHost, this.ServerPort)).
 		SetConnectTimeout(this.Timeout)
 	// credentials go through options, not the URI, so a password with @, : or / needs no escaping
