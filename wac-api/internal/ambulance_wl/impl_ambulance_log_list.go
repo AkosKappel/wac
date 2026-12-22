@@ -24,15 +24,11 @@ func findLog(device *DeviceListEntry, logId string) *DeviceLog {
 // findDevice loads the device from the URL and answers with an error when that fails.
 func (this Dependencies) findDevice(ctx *gin.Context) (*DeviceListEntry, bool) {
 	device, err := this.DB.FindDocument(ctx, ctx.Param("entryId"))
-	switch err {
-	case nil:
-		return device, true
-	case db_service.ErrNotFound:
-		respondError(ctx, http.StatusNotFound, "Device not found", nil)
-	default:
-		respondError(ctx, http.StatusBadGateway, "Failed to load device from database", err)
+	if err != nil {
+		respondDBError(ctx, err, "Device not found", "Failed to load device from database")
+		return nil, false
 	}
-	return nil, false
+	return device, true
 }
 
 func (this *implAmbulanceDeviceLogListAPI) GetDeviceLogs(ctx *gin.Context) {
@@ -64,8 +60,7 @@ func (this *implAmbulanceDeviceLogListAPI) GetDeviceLog(ctx *gin.Context) {
 func (this *implAmbulanceDeviceLogListAPI) CreateDeviceLog(ctx *gin.Context) {
 
 	var entry DeviceLog
-	if err := ctx.ShouldBindJSON(&entry); err != nil {
-		respondError(ctx, http.StatusBadRequest, "Invalid request body", nil)
+	if !bindBody(ctx, &entry) {
 		return
 	}
 	if message := validateLog(&entry); message != "" {
@@ -106,8 +101,7 @@ func (this *implAmbulanceDeviceLogListAPI) UpdateDeviceLog(ctx *gin.Context) {
 
 	logId := ctx.Param("logId")
 	var entry DeviceLog
-	if err := ctx.ShouldBindJSON(&entry); err != nil {
-		respondError(ctx, http.StatusBadRequest, "Invalid request body", nil)
+	if !bindBody(ctx, &entry) {
 		return
 	}
 	if entry.Id != "" && entry.Id != logId {
@@ -127,14 +121,11 @@ func (this *implAmbulanceDeviceLogListAPI) UpdateDeviceLog(ctx *gin.Context) {
 		bson.D{{Key: "logList.id", Value: logId}},
 		withServiceDate(bson.D{{Key: "$set", Value: set}}, &entry),
 	)
-	switch err {
-	case nil:
-		ctx.JSON(http.StatusOK, findLog(device, logId))
-	case db_service.ErrNotFound:
-		respondError(ctx, http.StatusNotFound, "Device or log entry not found", nil)
-	default:
-		respondError(ctx, http.StatusBadGateway, "Failed to update log entry in database", err)
+	if err != nil {
+		respondDBError(ctx, err, "Device or log entry not found", "Failed to update log entry in database")
+		return
 	}
+	ctx.JSON(http.StatusOK, findLog(device, logId))
 }
 
 func (this *implAmbulanceDeviceLogListAPI) DeleteDeviceLog(ctx *gin.Context) {
@@ -144,14 +135,11 @@ func (this *implAmbulanceDeviceLogListAPI) DeleteDeviceLog(ctx *gin.Context) {
 		bson.D{{Key: "logList.id", Value: logId}},
 		bson.D{{Key: "$pull", Value: bson.D{{Key: "logList", Value: bson.D{{Key: "id", Value: logId}}}}}},
 	)
-	switch err {
-	case nil:
-		ctx.AbortWithStatus(http.StatusNoContent)
-	case db_service.ErrNotFound:
-		respondError(ctx, http.StatusNotFound, "Device or log entry not found", nil)
-	default:
-		respondError(ctx, http.StatusBadGateway, "Failed to delete log entry from database", err)
+	if err != nil {
+		respondDBError(ctx, err, "Device or log entry not found", "Failed to delete log entry from database")
+		return
 	}
+	ctx.AbortWithStatus(http.StatusNoContent)
 }
 
 var fullLogMessage = fmt.Sprintf("A device can have at most %d log entries", maxLogsPerDevice)

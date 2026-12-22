@@ -23,21 +23,18 @@ func (this *implAmbulanceDepartmentsAPI) GetDepartments(ctx *gin.Context) {
 
 // GetDepartment - Provides one department
 func (this *implAmbulanceDepartmentsAPI) GetDepartment(ctx *gin.Context) {
-	switch department, err := this.Departments.FindDocument(ctx, ctx.Param("code")); err {
-	case nil:
-		ctx.JSON(http.StatusOK, department)
-	case db_service.ErrNotFound:
-		respondError(ctx, http.StatusNotFound, "Department not found", nil)
-	default:
-		respondError(ctx, http.StatusBadGateway, "Failed to load department from database", err)
+	department, err := this.Departments.FindDocument(ctx, ctx.Param("code"))
+	if err != nil {
+		respondDBError(ctx, err, "Department not found", "Failed to load department from database")
+		return
 	}
+	ctx.JSON(http.StatusOK, department)
 }
 
 // CreateDepartment - Creates a department
 func (this *implAmbulanceDepartmentsAPI) CreateDepartment(ctx *gin.Context) {
 	var department Department
-	if err := ctx.ShouldBindJSON(&department); err != nil {
-		respondError(ctx, http.StatusBadRequest, "Invalid request body", nil)
+	if !bindBody(ctx, &department) {
 		return
 	}
 	if message := validateDepartment(&department); message != "" {
@@ -58,8 +55,7 @@ func (this *implAmbulanceDepartmentsAPI) CreateDepartment(ctx *gin.Context) {
 func (this *implAmbulanceDepartmentsAPI) UpdateDepartment(ctx *gin.Context) {
 	code := ctx.Param("code")
 	var department Department
-	if err := ctx.ShouldBindJSON(&department); err != nil {
-		respondError(ctx, http.StatusBadRequest, "Invalid request body", nil)
+	if !bindBody(ctx, &department) {
 		return
 	}
 	if department.Code == "" {
@@ -78,13 +74,8 @@ func (this *implAmbulanceDepartmentsAPI) UpdateDepartment(ctx *gin.Context) {
 		{Key: "floor", Value: department.Floor},
 		{Key: "head", Value: department.Head},
 	}}})
-	switch err {
-	case nil:
-	case db_service.ErrNotFound:
-		respondError(ctx, http.StatusNotFound, "Department not found", nil)
-		return
-	default:
-		respondError(ctx, http.StatusBadGateway, "Failed to update department in database", err)
+	if err != nil {
+		respondDBError(ctx, err, "Department not found", "Failed to update department in database")
 		return
 	}
 	// devices keep a copy of the name, so lists show it without a lookup
@@ -110,12 +101,9 @@ func (this *implAmbulanceDepartmentsAPI) DeleteDepartment(ctx *gin.Context) {
 		respondError(ctx, http.StatusConflict, "Devices still belong to this department", nil)
 		return
 	}
-	switch err := this.Departments.DeleteDocument(ctx, code); err {
-	case nil:
-		ctx.AbortWithStatus(http.StatusNoContent)
-	case db_service.ErrNotFound:
-		respondError(ctx, http.StatusNotFound, "Department not found", nil)
-	default:
-		respondError(ctx, http.StatusBadGateway, "Failed to delete department from database", err)
+	if err := this.Departments.DeleteDocument(ctx, code); err != nil {
+		respondDBError(ctx, err, "Department not found", "Failed to delete department from database")
+		return
 	}
+	ctx.AbortWithStatus(http.StatusNoContent)
 }

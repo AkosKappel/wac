@@ -14,8 +14,7 @@ import (
 func (this *implAmbulanceDeviceListAPI) CreateDeviceListEntry(ctx *gin.Context) {
 
 	device := DeviceListEntry{}
-	if err := ctx.ShouldBindJSON(&device); err != nil {
-		respondError(ctx, http.StatusBadRequest, "Invalid request body", nil)
+	if !bindBody(ctx, &device) {
 		return
 	}
 	if message := validateDevice(&device); message != "" {
@@ -49,14 +48,11 @@ func (this *implAmbulanceDeviceListAPI) CreateDeviceListEntry(ctx *gin.Context) 
 // DeleteDeviceListEntry - Deletes specific entry
 func (this *implAmbulanceDeviceListAPI) DeleteDeviceListEntry(ctx *gin.Context) {
 
-	switch err := this.DB.DeleteDocument(ctx, ctx.Param("entryId")); err {
-	case nil:
-		ctx.AbortWithStatus(http.StatusNoContent)
-	case db_service.ErrNotFound:
-		respondError(ctx, http.StatusNotFound, "Device not found", nil)
-	default:
-		respondError(ctx, http.StatusBadGateway, "Failed to delete device from database", err)
+	if err := this.DB.DeleteDocument(ctx, ctx.Param("entryId")); err != nil {
+		respondDBError(ctx, err, "Device not found", "Failed to delete device from database")
+		return
 	}
+	ctx.AbortWithStatus(http.StatusNoContent)
 }
 
 // GetDeviceListEntries - Provides the ambulance Device list
@@ -76,24 +72,19 @@ func (this *implAmbulanceDeviceListAPI) GetDeviceListEntries(ctx *gin.Context) {
 // GetDeviceListEntry - Provides details about Device list entry
 func (this *implAmbulanceDeviceListAPI) GetDeviceListEntry(ctx *gin.Context) {
 
-	device, err := this.DB.FindDocument(ctx, ctx.Param("entryId"))
-	switch err {
-	case nil:
-		syncLogDeviceIds(device)
-		ctx.JSON(http.StatusOK, device)
-	case db_service.ErrNotFound:
-		respondError(ctx, http.StatusNotFound, "Device not found", nil)
-	default:
-		respondError(ctx, http.StatusBadGateway, "Failed to load device from database", err)
+	device, ok := this.findDevice(ctx)
+	if !ok {
+		return
 	}
+	syncLogDeviceIds(device)
+	ctx.JSON(http.StatusOK, device)
 }
 
 // UpdateDeviceListEntry - Updates specific entry
 func (this *implAmbulanceDeviceListAPI) UpdateDeviceListEntry(ctx *gin.Context) {
 	deviceId := ctx.Param("entryId")
 	device := DeviceListEntry{}
-	if err := ctx.ShouldBindJSON(&device); err != nil {
-		respondError(ctx, http.StatusBadRequest, "Invalid request body", nil)
+	if !bindBody(ctx, &device) {
 		return
 	}
 	if device.Id != "" && device.Id != deviceId {
@@ -107,14 +98,8 @@ func (this *implAmbulanceDeviceListAPI) UpdateDeviceListEntry(ctx *gin.Context) 
 	if !this.resolveDepartment(ctx, &device) {
 		return
 	}
-	stored, err := this.DB.FindDocument(ctx, deviceId)
-	switch err {
-	case nil:
-	case db_service.ErrNotFound:
-		respondError(ctx, http.StatusNotFound, "Device not found", nil)
-		return
-	default:
-		respondError(ctx, http.StatusBadGateway, "Failed to load device from database", err)
+	stored, ok := this.findDevice(ctx)
+	if !ok {
 		return
 	}
 

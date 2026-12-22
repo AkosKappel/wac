@@ -37,8 +37,7 @@ func faultWhere(faultId string, status any) bson.E {
 // ReportFault - Reports a fault of a device
 func (this *implAmbulanceFaultsAPI) ReportFault(ctx *gin.Context) {
 	var report FaultReport
-	if err := ctx.ShouldBindJSON(&report); err != nil {
-		respondError(ctx, http.StatusBadRequest, "Invalid request body", nil)
+	if !bindBody(ctx, &report) {
 		return
 	}
 	if message := validateText(&report.Description, "Description", maxLogTextLength); message != "" {
@@ -78,8 +77,7 @@ func (this *implAmbulanceFaultsAPI) ReportFault(ctx *gin.Context) {
 // AssignFault - Assigns a fault to a technician
 func (this *implAmbulanceFaultsAPI) AssignFault(ctx *gin.Context) {
 	var assignment FaultAssignment
-	if err := ctx.ShouldBindJSON(&assignment); err != nil {
-		respondError(ctx, http.StatusBadRequest, "Invalid request body", nil)
+	if !bindBody(ctx, &assignment) {
 		return
 	}
 	if message := validateText(&assignment.Assignee, "Technician", maxPersonLength); message != "" {
@@ -98,8 +96,7 @@ func (this *implAmbulanceFaultsAPI) AssignFault(ctx *gin.Context) {
 // RepairFault - Closes an assigned fault as repaired
 func (this *implAmbulanceFaultsAPI) RepairFault(ctx *gin.Context) {
 	var repair FaultRepair
-	if err := ctx.ShouldBindJSON(&repair); err != nil {
-		respondError(ctx, http.StatusBadRequest, "Invalid request body", nil)
+	if !bindBody(ctx, &repair) {
 		return
 	}
 	if message := validateText(&repair.Text, "Text", maxLogTextLength); message != "" {
