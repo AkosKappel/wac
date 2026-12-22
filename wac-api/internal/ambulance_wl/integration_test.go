@@ -138,6 +138,17 @@ func TestIntegration(t *testing.T) {
 		}
 	})
 
+	t.Run("log entries from before a validation rule do not block an update", func(t *testing.T) {
+		old := `{"id": "d1", "version": 2, "name": "EKG 2", "deviceId": "2-ekg", "warrantyUntil": "2030-01-01T00:00:00Z", "price": 10, "department": {"code": "int"}, "logList": [{"id": "a/b", "text": "", "createdAt": "1800-01-01T00:00:00Z"}]}`
+		r := call(engine, "PUT", devices+"/d1", old)
+		expect(t, r, http.StatusOK)
+		var stored DeviceListEntry
+		json.Unmarshal(r.Body.Bytes(), &stored)
+		if len(stored.LogList) != 20 {
+			t.Errorf("got %d logs, want the 20 stored ones", len(stored.LogList))
+		}
+	})
+
 	t.Run("an update based on an older version is refused", func(t *testing.T) {
 		update := func(version int, name string) *httptest.ResponseRecorder {
 			return call(engine, "PUT", devices+"/d1", fmt.Sprintf(`{"version": %d, "name": %q, "deviceId": "2-ekg", "warrantyUntil": "2030-01-01T00:00:00Z", "price": 10, "department": {"code": "int"}}`, version, name))
@@ -150,7 +161,7 @@ func TestIntegration(t *testing.T) {
 		var wg sync.WaitGroup
 		for range 10 {
 			wg.Go(func() {
-				if update(2, "EKG 2").Code == http.StatusOK {
+				if update(3, "EKG 2").Code == http.StatusOK {
 					saved.Add(1)
 				}
 			})
@@ -179,7 +190,7 @@ func TestIntegration(t *testing.T) {
 	})
 
 	t.Run("service plan", func(t *testing.T) {
-		const plan = `{"version": 3, "name": "EKG 2", "deviceId": "2-ekg", "warrantyUntil": "2030-01-01T00:00:00Z", "price": 10, "serviceIntervalDays": 30, "department": {"code": "int"}}`
+		const plan = `{"version": 4, "name": "EKG 2", "deviceId": "2-ekg", "warrantyUntil": "2030-01-01T00:00:00Z", "price": 10, "serviceIntervalDays": 30, "department": {"code": "int"}}`
 		expect(t, call(engine, "PUT", devices+"/d1", plan), http.StatusOK)
 		dueIds := func(days int) []string {
 			r := call(engine, "GET", fmt.Sprintf("/api/maintenance/due?days=%d", days), "")

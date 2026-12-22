@@ -103,6 +103,9 @@ func (this *implAmbulanceDeviceListAPI) UpdateDeviceListEntry(ctx *gin.Context) 
 		respondError(ctx, http.StatusBadRequest, "Device id in the body does not match the URL", nil)
 		return
 	}
+	// neither is saved here: an id or log entry stored before a validation rule was added
+	// must not block the update
+	device.Id, device.LogList = "", nil
 	if message := validateDevice(&device); message != "" {
 		respondError(ctx, http.StatusBadRequest, message, nil)
 		return
