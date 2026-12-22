@@ -62,11 +62,19 @@ export class HarkapAmbulanceMaintenance {
     }
   }
 
+  private shownDays(): number {
+    return this.view === 'calendar' ? CALENDAR_DAYS : this.days;
+  }
+
   private async load() {
+    const days = this.shownDays();
     this.items = undefined;
     try {
-      const days = this.view === 'calendar' ? CALENDAR_DAYS : this.days;
-      this.items = await apiClients(this.apiBase).maintenance.getMaintenanceDue({ days });
+      const items = await apiClients(this.apiBase).maintenance.getMaintenanceDue({ days });
+      // a slow answer for another period must not replace this one
+      if (days === this.shownDays()) {
+        this.items = items;
+      }
     } catch (err) {
       this.loadError = await loadError(t().maintenance.loadFailed, err);
     }

@@ -110,6 +110,24 @@ describe('harkap-ambulance-maintenance', () => {
     expect(root.querySelector('.today')).toBeNull();
   });
 
+  it('ignores a slow answer for the period shown before', async () => {
+    const answers: ((response: MockResponse) => void)[] = [];
+    global.fetch = jest.fn(() => new Promise(resolve => answers.push(resolve))) as any;
+    const page = await newSpecPage({
+      components: [HarkapAmbulanceMaintenance],
+      html: `<harkap-ambulance-maintenance api-base="/api" base-path="/"></harkap-ambulance-maintenance>`,
+    });
+    page.root.shadowRoot.querySelectorAll<HTMLButtonElement>('.segmented button')[1].click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    answers[1](new MockResponse(JSON.stringify(items.slice(0, 1))));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    answers[0](new MockResponse(JSON.stringify(items)));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    await page.waitForChanges();
+
+    expect(page.root.shadowRoot.querySelectorAll('.item')).toHaveLength(1);
+  });
+
   it('shows the error page when the API fails', async () => {
     global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch')) as any;
     const page = await newSpecPage({
