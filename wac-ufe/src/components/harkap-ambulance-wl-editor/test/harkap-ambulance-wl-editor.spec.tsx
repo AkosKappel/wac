@@ -130,6 +130,16 @@ describe('harkap-ambulance-wl-editor', () => {
       expect(differences[0]).toContain('Ultrasound 2');
     });
 
+    it('sends only the device fields, so a long log does not exceed the request limit', async () => {
+      const { editor } = await conflictingSave();
+      const logList = [{ id: 'l1', deviceId: '1', createdAt: '2026-01-01T00:00:00Z', text: 'x' }];
+      editor.entry = { ...editor.entry, logList, history: [], faults: [] };
+      await editor.updateEntry();
+      expect(sent[1]).not.toHaveProperty('logList');
+      expect(sent[1]).not.toHaveProperty('history');
+      expect(sent[1]).not.toHaveProperty('faults');
+    });
+
     it('loads the stored version', async () => {
       const { page, editor } = await conflictingSave();
       editor.loadTheirs();

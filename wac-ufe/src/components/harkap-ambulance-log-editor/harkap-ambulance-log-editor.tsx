@@ -164,7 +164,7 @@ export class HarkapAmbulanceLogEditor {
   }
 
   private isFormValid(): boolean {
-    return this.log?.text && this.log?.createdAt && true;
+    return this.log?.text?.trim() && this.log?.createdAt && true;
   }
 
   private inputValue(ev: InputEvent): string {

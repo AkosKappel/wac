@@ -27,6 +27,7 @@ const (
 	maxPersonLength   = 100
 	maxFaults         = 100
 	maxDevices        = 200
+	maxDepartments    = 100
 	minYear           = 1900
 	maxYear           = 2200
 )
@@ -127,6 +128,11 @@ func validateLogFields(entry *DeviceLog) string {
 		if message := validateDate(entry.CreatedAt, "Date"); message != "" {
 			return message
 		}
+	}
+	// the device's last service only ever moves forward, so a mistyped year would silence its
+	// service plan for good; a day of tolerance covers time zones and wrong clocks
+	if entry.Type == SERVICE && entry.CreatedAt.After(time.Now().AddDate(0, 0, 1)) {
+		return "A service cannot be dated in the future"
 	}
 	return validateText(&entry.Text, "Text", maxLogTextLength)
 }

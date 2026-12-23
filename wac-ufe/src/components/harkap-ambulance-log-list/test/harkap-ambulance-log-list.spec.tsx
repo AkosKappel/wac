@@ -38,6 +38,19 @@ describe('harkap-ambulance-log-list', () => {
     expect(items.length).toBe(sampleLogs.length);
   });
 
+  it('lists the newest entry first', async () => {
+    const page = await newSpecPage({
+      components: [HarkapAmbulanceLogList],
+      html: `<harkap-ambulance-log-list></harkap-ambulance-log-list>`,
+    });
+    page.rootInstance.deviceLogs = ['2026-03-01', '2026-01-01', '2026-05-01'].map((day, i) => ({
+      ...sampleLogs[0],
+      id: String(i),
+      createdAt: `${day}T00:00:00Z`,
+    }));
+    expect(page.rootInstance.filteredLogs().map((log: DeviceLog) => log.id)).toEqual(['2', '0', '1']);
+  });
+
   it(`shows an error message if the API call fails`, async () => {
     const page = await newSpecPage({
       components: [HarkapAmbulanceLogList],

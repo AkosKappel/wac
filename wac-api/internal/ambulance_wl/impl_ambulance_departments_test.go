@@ -44,3 +44,21 @@ func TestUpdateDepartment_CodeMismatch(t *testing.T) {
 		t.Fatalf("got %d, want 400", recorder.Code)
 	}
 }
+
+func TestCreateDepartment_Limit(t *testing.T) {
+	departments := &DbServiceMock[Department]{}
+	departments.On("CountDocuments", mock.Anything, mock.Anything).Return(int64(maxDepartments), nil)
+
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Request = httptest.NewRequest("POST", "/departments", strings.NewReader(`{"code": "chir", "name": "Chirurgia"}`))
+
+	sut := implAmbulanceDepartmentsAPI{Dependencies{Departments: departments}}
+	sut.CreateDepartment(ctx)
+
+	if recorder.Code != http.StatusConflict {
+		t.Fatalf("got %d, want 409", recorder.Code)
+	}
+	departments.AssertNotCalled(t, "CreateDocument")
+}

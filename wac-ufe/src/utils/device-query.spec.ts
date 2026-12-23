@@ -47,6 +47,14 @@ describe('device query', () => {
     expect(ids('?q=(')).toEqual([]);
   });
 
+  it('searches registration numbers', () => {
+    const device = { ...devices[0], deviceId: 'US-2041' };
+    const found = (q: string) => applyQuery([device], parseQuery('?q=' + q), 'sk-SK', now).length;
+    expect(found('us-20')).toBe(1);
+    // digits in between do not count, unlike in names
+    expect(found('u2041')).toBe(0);
+  });
+
   it('answers at once for many repeated letters', () => {
     const device = { ...devices[0], name: 'a'.repeat(100) };
     const start = Date.now();

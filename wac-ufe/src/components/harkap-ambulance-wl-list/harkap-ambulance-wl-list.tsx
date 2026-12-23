@@ -113,7 +113,9 @@ export class HarkapAmbulanceWlList {
                 >
                   <md-icon slot="leading-icon">search</md-icon>
                 </md-outlined-text-field>
-                <span class="count">{this.devices ? m.count(devices.length) : ''}</span>
+                <span class="count" role="status">
+                  {this.devices ? m.count(devices.length) : ''}
+                </span>
                 <md-outlined-button disabled={!devices.length} onClick={() => this.exportCsv(devices)}>
                   <md-icon slot="icon">download</md-icon>
                   {m.exportCsv}

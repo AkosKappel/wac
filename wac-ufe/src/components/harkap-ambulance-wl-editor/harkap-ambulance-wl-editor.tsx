@@ -430,8 +430,8 @@ export class HarkapAmbulanceWlEditor {
   private isFormValid(): boolean {
     const days = this.entry?.serviceIntervalDays;
     return (
-      this.entry?.name &&
-      this.entry?.deviceId &&
+      this.entry?.name?.trim() &&
+      this.entry?.deviceId?.trim() &&
       this.entry?.warrantyUntil &&
       this.entry?.department?.code &&
       this.entry?.price !== undefined &&
@@ -450,11 +450,13 @@ export class HarkapAmbulanceWlEditor {
     this.actionError = undefined;
     this.conflict = undefined;
     const devices = apiClients(this.apiBase).devices;
+    // the server ignores these in an update, and a long log would exceed the request size limit
+    const { logList: _log, history: _history, faults: _faults, ...device } = this.entry;
     try {
       if (this.entryId === '@new') {
-        await devices.createDeviceListEntry({ deviceListEntry: this.entry });
+        await devices.createDeviceListEntry({ deviceListEntry: device });
       } else {
-        await devices.updateDeviceListEntry({ entryId: this.entryId, deviceListEntry: this.entry });
+        await devices.updateDeviceListEntry({ entryId: this.entryId, deviceListEntry: device });
       }
       this.editorClosed.emit('store');
     } catch (err) {

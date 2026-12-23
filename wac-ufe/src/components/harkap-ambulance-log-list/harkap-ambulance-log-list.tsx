@@ -32,8 +32,11 @@ export class HarkapAmbulanceLogList {
     this.getDeviceLogsAsync().then(logs => (this.deviceLogs = logs));
   }
 
+  /** Newest first: an entry can be dated back, so the stored order is not the order of events. */
   private filteredLogs() {
-    return this.typeFilter ? this.deviceLogs.filter(log => (log.type ?? 'other') === this.typeFilter) : this.deviceLogs;
+    return this.deviceLogs
+      .filter(log => !this.typeFilter || (log.type ?? 'other') === this.typeFilter)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
   render() {

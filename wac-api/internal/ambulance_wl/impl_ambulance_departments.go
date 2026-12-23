@@ -1,6 +1,7 @@
 package ambulance_wl
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -39,6 +40,16 @@ func (this *implAmbulanceDepartmentsAPI) CreateDepartment(ctx *gin.Context) {
 	}
 	if message := validateDepartment(&department); message != "" {
 		respondError(ctx, http.StatusBadRequest, message, nil)
+		return
+	}
+	// like devices, the list is loaded and sent as a whole
+	count, err := this.Departments.CountDocuments(ctx, bson.D{})
+	if err != nil {
+		respondError(ctx, http.StatusBadGateway, "Failed to count departments in database", err)
+		return
+	}
+	if count >= maxDepartments {
+		respondError(ctx, http.StatusConflict, fmt.Sprintf("There can be at most %d departments", maxDepartments), nil)
 		return
 	}
 	switch err := this.Departments.CreateDocument(ctx, department.Code, &department); err {

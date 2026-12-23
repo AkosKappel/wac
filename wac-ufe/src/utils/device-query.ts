@@ -67,7 +67,8 @@ export function applyQuery(
   const filtered = devices.filter(
     device =>
       (containsInOrder(normalize(device.name), search) ||
-        containsInOrder(normalize(device.department?.name), search)) &&
+        containsInOrder(normalize(device.department?.name), search) ||
+        normalize(device.deviceId).includes(search)) &&
       (!query.department || device.department?.code === query.department) &&
       (!query.warranty || warrantyStatus(device.warrantyUntil, now) === query.warranty),
   );

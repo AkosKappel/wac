@@ -511,7 +511,7 @@ paths:
         "400":
           description: Invalid input
         "409":
-          description: A department with this code already exists
+          description: A department with this code already exists or the limit of 100 departments is reached
   "/departments/{code}":
     get:
       tags:

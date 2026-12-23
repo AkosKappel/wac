@@ -81,6 +81,16 @@ func TestValidateLogDefaultsToOther(t *testing.T) {
 	}
 }
 
+func TestValidateLogFutureDate(t *testing.T) {
+	nextMonth := time.Now().AddDate(0, 1, 0)
+	if message := validateLog(&DeviceLog{Text: "x", Type: SERVICE, CreatedAt: nextMonth}); message == "" {
+		t.Error("a service next month was accepted")
+	}
+	if message := validateLog(&DeviceLog{Text: "x", Type: OTHER, CreatedAt: nextMonth}); message != "" {
+		t.Errorf("another entry next month was refused: %s", message)
+	}
+}
+
 func TestLatestService(t *testing.T) {
 	day := func(d int) time.Time { return time.Date(2026, 1, d, 0, 0, 0, 0, time.UTC) }
 	logs := []DeviceLog{{Type: SERVICE, CreatedAt: day(5)}, {Type: REPAIR, CreatedAt: day(9)}, {Type: SERVICE, CreatedAt: day(3)}}
