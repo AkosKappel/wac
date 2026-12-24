@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-repo=AkosKappel/wac
+repo=AkosKappel/ambulance
 images=(ghcr.io/akoskappel/wac-api ghcr.io/akoskappel/wac-nginx)
 smoke="$HOME/projects/infra/scripts/smoke-ambulance.sh"
 # Repository path : path in this folder. The containers read these; they must match the

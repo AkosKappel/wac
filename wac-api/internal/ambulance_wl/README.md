@@ -14,7 +14,7 @@ To see how to make this your own, look here:
 
 - API version: 1.0.0
 - Generator version: 7.25.0
-For more information, please visit [https://github.com/AkosKappel/wac](https://github.com/AkosKappel/wac)
+For more information, please visit [https://github.com/AkosKappel/ambulance](https://github.com/AkosKappel/ambulance)
 
 ### Running the server
 

@@ -1,4 +1,4 @@
-module github.com/AkosKappel/wac/wac-api
+module github.com/AkosKappel/ambulance/wac-api
 
 go 1.26.10
 

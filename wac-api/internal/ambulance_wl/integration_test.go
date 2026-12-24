@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AkosKappel/wac/wac-api/internal/db_service"
+	"github.com/AkosKappel/ambulance/wac-api/internal/db_service"
 	"github.com/gin-gonic/gin"
 )
 

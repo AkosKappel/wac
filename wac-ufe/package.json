@@ -12,7 +12,7 @@
   "unpkg": "dist/ambulance-ufe/ambulance-ufe.esm.js",
   "repository": {
     "type": "git",
-    "url": "https://github.com/AkosKappel/wac.git",
+    "url": "https://github.com/AkosKappel/ambulance.git",
     "directory": "wac-ufe"
   },
   "files": [

@@ -1,3 +1,6 @@
+# Not the folder name: `ambulance` is the production project (deploy/compose.yaml).
+name: ambulance-dev
+
 # Container output is kept in at most 3 files of 10 MB each.
 x-logging: &logging
   driver: json-file
